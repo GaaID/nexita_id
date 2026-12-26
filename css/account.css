@@ -1,0 +1,29 @@
+#am .amc.cloud {
+  width:min(27rem,100%);padding:0;background:rgba(18,19,24,.96);
+  border:1px solid #ffffff24;box-shadow:0 24px 88px #000b,inset 0 1px #ffffff17
+}
+.auth-sky {
+  padding:2rem 1.7rem 1rem;
+  background:linear-gradient(0deg,#121318,transparent 90%),linear-gradient(90deg,#121318 20%,transparent),url('../assets/saturn.png') right -38px top 40% / 68% auto no-repeat
+}
+.auth-sky .kicker {color:#f5c58b;font-size:.74rem;letter-spacing:.21em}
+.auth-sky h2 {font-size:1.8rem;line-height:1.15;letter-spacing:-.04em;margin:1rem 0 0}
+.auth-sky .amx {position:absolute;top:1rem;right:1rem;background:#171920cc}
+.cloud #amf {padding:0 1.7rem 1.6rem;display:grid;gap:.95rem}
+.cloud #amf p,.cloud #amf small {color:#c2bec0;font-size:.91rem;line-height:1.5;margin:0;overflow-wrap:anywhere}
+.cloud #amf small {text-align:center;font-size:.79rem}
+.cloud #amf .wide,.cloud #amf .fl {margin:0}
+.cloud #amf .wide {min-height:46px;justify-content:center}
+.cloud #amf .google-login {background:#ffffff08;border-color:#ffffff38}
+.cloud #amf .google-login:hover {background:#ffffff14}
+.cloud #amf #aerr {color:#ffb29f;font-size:.83rem}
+.cloud #aerr:empty {display:none}
+.cloud #amf[aria-busy=true] {cursor:progress;opacity:.75}
+.cloud #amf .lk {font-size:.87rem;padding:.3rem}
+.cloud button:disabled {opacity:.55;cursor:default}
+.auth-links,.auth-divider {display:flex;align-items:center;justify-content:space-between;gap:.85rem}
+.auth-divider {color:#aba7a5;font-size:.8rem}
+.auth-divider::before,.auth-divider::after {content:"";height:1px;background:#ffffff20;flex:1}
+.cloud #amf #aotp {font:600 1.55rem monospace;letter-spacing:.36em;text-align:center;padding-left:1.26em}
+#sync-state {font-size:.87rem;color:#efc693}
+@media(max-height:620px){.auth-sky{padding-top:1rem}.cloud #amf{gap:.55rem;padding-bottom:1rem}}
