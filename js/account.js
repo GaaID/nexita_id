@@ -5,6 +5,15 @@ window.NexitaAccount = function (ui) {
   const callback = new URL(location.href);
   const returnPage = "nx-return-page";
   const returning = callback.searchParams.has("code") || callback.searchParams.has("error");
+  // Restore the original route before the first render, including the home page.
+  if (returning) {
+    let hash = "#beranda";
+    try {
+      hash = sessionStorage.getItem(returnPage) || hash;
+      sessionStorage.removeItem(returnPage);
+    } catch {}
+    history.replaceState(history.state, "", location.pathname + hash);
+  }
 
   async function start() {
     if (!/^https?:$/.test(location.protocol)) return;
@@ -15,10 +24,6 @@ window.NexitaAccount = function (ui) {
         auth: { flowType: "pkce", detectSessionInUrl: false }
       });
       if (returning) {
-        const hash = sessionStorage.getItem(returnPage) || "#profil";
-        sessionStorage.removeItem(returnPage);
-        history.replaceState(null, "", location.pathname);
-        location.hash = hash;
         const code = callback.searchParams.get("code");
         if (!code || (await client.auth.exchangeCodeForSession(code)).error) {
           ui.notice("Login Google belum selesai. Coba lagi dari browser yang sama.");
@@ -50,13 +55,14 @@ window.NexitaAccount = function (ui) {
       const {data, error} = await client.from(table).select("progress,revision").eq("user_id",user.id).maybeSingle();
       if (ticket !== generation) return;
       if (error) throw error;
-      const name = String(user.user_metadata?.full_name || user.email.split("@")[0]).trim().slice(0,20) || "Penjelajah";
-      current = {id:user.id, name, email:user.email, revision:data?.revision || 0};
+      const name = String(user.user_metadata?.display_name || user.user_metadata?.full_name || user.email.split("@")[0]).trim().slice(0,20) || "Penjelajah";
+      current = {id:user.id, name, email:user.email, created:user.created_at, revision:data?.revision || 0};
+      const photo=user.user_metadata?.avatar_url || user.user_metadata?.picture;
+      if (typeof photo==="string" && /^https:\/\/lh\d+\.googleusercontent\.com\//i.test(photo)) current.photo=photo;
       ui.enter(current, data?.progress);
     } catch {
       if (ticket === generation) {
-        ui.notice("Progres online gagal dimuat. Periksa koneksi atau tabel Supabase, lalu masuk lagi.");
-        await client.auth.signOut({scope:"local"});
+        ui.notice("Progres online belum dimuat. Periksa koneksi dan muat ulang halaman.");
       }
     } finally {
       if (ticket === generation) pendingId = null;
@@ -80,8 +86,8 @@ window.NexitaAccount = function (ui) {
       if (error && error.code !== "23505") throw error;
       if (!data) {
         account.conflict = true;
-        ui.status("Ada progres baru di perangkat lain. Salin kode progres sebelum memuat ulang.");
-        ui.notice("Sinkronisasi tertunda. Buka Profil untuk menyimpan kode progres.");
+        ui.status("Sinkronisasi tertunda.");
+        ui.notice("Buka Profil untuk menggabungkan perubahan dari perangkat lain.");
         return;
       }
       account.revision = data.revision;
@@ -118,12 +124,35 @@ window.NexitaAccount = function (ui) {
   const ready = start();
   return {
     save,
+    get conflict(){ return !!current?.conflict; },
+    async reconcile() {
+      const account=current;
+      if (!account?.conflict || account.busy) return;
+      account.busy=true;
+      try {
+        const {data,error}=await client.from(table).select("progress,revision").eq("user_id",account.id).single();
+        if (current!==account) return;
+        if (error || !data) throw error;
+        account.revision=data.revision;
+        account.conflict=false;
+        ui.merge(data.progress);
+      } catch {
+        if (current===account) ui.status("Gagal memuat progres. Coba gabungkan lagi.");
+      } finally {
+        account.busy=false;
+        flush(account);
+      }
+    },
+    async rename(name) {
+      const {error}=await client.auth.updateUser({data:{display_name:name}});
+      if (error) throw Error("Nama belum tersimpan. Periksa koneksi lalu coba lagi.");
+    },
     async login(method,email,token) {
       await ready;
       if (!client) throw Error("Layanan akun online belum tersedia. Kamu tetap bisa menjelajah sebagai tamu.");
       let result;
       if (method === "google") {
-        sessionStorage.setItem(returnPage, location.hash);
+        sessionStorage.setItem(returnPage, location.hash || "#beranda");
         result = await client.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}});
       } else if (method === "send") {
         result = await client.auth.signInWithOtp({email,options:{shouldCreateUser:true}});

@@ -27,19 +27,14 @@ var P=[
  ds:"Planet terjauh, biru pekat, dan berangin kencang. Cahaya Matahari di sana hanya setitik.",
  f:["Angin di Neptunus bisa melebihi 2.000 km/jam.","Neptunus baru satu kali mengelilingi Matahari sejak ditemukan pada 1846."]}
 ];
-// Transparent 4 x 2 atlas. Saturn's rings extend beyond its grid cell.
-var planetAtlas=new Image();
-planetAtlas.src="assets/planets.png";
-var saturnOutline=[[0,65],[16,54],[16,15],[58,15],[100,15],[100,36],[81,53],[81,87],[0,87]];
-P.forEach(function(p,i){
-  var size=p.ring?532:443.5;
-  var x=p.ring?395:i%4*size,y=p.ring?398:Math.floor(i/4)*size;
-  p.tile=[x,y,size,size];
-  p.bg='url("assets/planets.png") '+x/(1774-size)*100+'% '+y/(887-size)*100+'% / '+1774/size*100+'% auto no-repeat';
-  p.mask=p.ring?"polygon("+saturnOutline.map(pt=>pt.join("% ")+"%").join(",")+")":"circle(49%)";
+// Transparent renders from the same planet models, shared by the 2D views.
+const stills=P.map(p=>{
+  const image=new Image();
+  image.src="assets/flat/"+p.n.toLowerCase()+".webp";
+  return image;
 });
 function planetIcon(p){
-  return `<i class="planet-art" aria-hidden="true" style='background:${p.bg};clip-path:${p.mask}'></i>`;
+  return '<i class="planet-art" aria-hidden="true" style="background:url(assets/flat/'+p.n.toLowerCase()+'.webp) center / contain no-repeat"></i>';
 }
 var cur=5,T="info",kg=60,fi=0,root=document.documentElement;
 function num(n,d){return n.toFixed(d).replace(".",",")}
@@ -83,6 +78,7 @@ function card(){
 }
 function apply(){
   var p=P[cur];
+  $("focus-open").href="#eksplorasi/"+p.n.toLowerCase();
   root.style.setProperty("--ac",p.ac);root.style.setProperty("--ac2",p.ac2);root.style.setProperty("--glow",p.glow);
   $("sph").innerHTML=planetIcon(p);
   $("pl").style.setProperty("--s",p.s);
@@ -92,7 +88,7 @@ function apply(){
   $("cnt").textContent=(cur+1)+" / "+P.length;
   [].forEach.call(pick.children,function(b,i){var d=i-cur;b.classList.toggle("on",d===0);b.setAttribute("aria-pressed",d===0)});
   fi=0;card();
-  if(GL3)GL3.set(cur);if(document.body.classList.contains("zm"))fitUI();
+  if(GL3 && (cp==="beranda"||cp==="eksplorasi") && wants3D(cp))GL3.set(cur);
 }
 var timer;
 function go(i){
@@ -102,15 +98,27 @@ function go(i){
 }
 $("nx").onclick=function(){go(cur+1)};$("pv").onclick=function(){go(cur-1)};
 addEventListener("keydown",function(e){if(cp!=="beranda"||/INPUT/.test(document.activeElement.tagName))return;if(e.key==="ArrowRight")go(cur+1);if(e.key==="ArrowLeft")go(cur-1)});
-var sx=null;
-$("stage").addEventListener("touchstart",function(e){sx=e.target.closest&&e.target.closest("#pl,#zl")?null:e.touches[0].clientX},{passive:true});
-$("stage").addEventListener("touchend",function(e){if(sx===null)return;var dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>60)go(cur+(dx<0?1:-1))});
+function swipePlanets(area,change){
+  let start;
+  area.addEventListener("touchstart",e=>{
+    start=e.touches.length===1&&!e.target.closest("input,button,a,.d3")?e.touches[0]:null;
+  },{passive:true});
+  area.addEventListener("touchcancel",()=>{start=null});
+  area.addEventListener("touchend",e=>{
+    if(!start)return;
+    const dx=e.changedTouches[0].clientX-start.clientX,dy=e.changedTouches[0].clientY-start.clientY;
+    start=null;
+    if(Math.abs(dx)>Math.max(48,Math.abs(dy)))change(dx<0?1:-1);
+  });
+}
+swipePlanets($("stage"),step=>go(cur+step));
+swipePlanets($("flat-image"),step=>$(step>0?"flat-next":"flat-prev").click());
 
 /* tabs from nav */
-document.querySelectorAll(".tabs button").forEach(function(b){
+document.querySelectorAll("#stage .tabs button").forEach(function(b){
   b.addEventListener("click",function(){
     T=b.dataset.tab;
-    document.querySelectorAll(".tabs button").forEach(function(x){x.setAttribute("aria-selected",x===b)});
+    document.querySelectorAll("#stage .tabs button").forEach(function(x){x.setAttribute("aria-selected",x===b)});
     card();
     if(innerWidth<900)$("card").scrollIntoView({behavior:reduce?"auto":"smooth",block:"center"});
   });
@@ -119,7 +127,7 @@ document.querySelectorAll(".tabs button").forEach(function(b){
 /* starfield */
 var sky=$("sky"),c=sky.getContext("2d"),W,H,st=[],mx=0,my=0,t=0,wb=0;
 function size(){var d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;sky.width=W*d;sky.height=H*d;c.setTransform(d,0,0,d,0,0);
-  st=[];for(var i=0;i<(W<700?90:170);i++)st.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.3+.3,p:Math.random()*6,s:Math.random()*.02+.005})}
+  st=[];for(var i=0;i<Math.round((W<700?90:170)*(SET?.density||1));i++)st.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.3+.3,p:Math.random()*6,s:Math.random()*.02+.005})}
 addEventListener("resize",function(){size();if(reduce)draw()});size();
 addEventListener("pointermove",function(e){mx=e.clientX/W-.5;my=e.clientY/H-.5});
 var starFrame;
@@ -156,18 +164,8 @@ function odraw(now){
   for(i=0;i<P.length;i++){
     p=pos(i);
     var radius=SZ[i],side=radius*(P[i].ring?3.2:2.16);
-    if(planetAtlas.naturalWidth){
-      ox.save();
-      ox.translate(p.x-side/2,p.y-side/2);
-      if(P[i].ring){
-        ox.beginPath();
-        saturnOutline.forEach(([x,y])=>ox.lineTo(x*side/100,y*side/100));
-        ox.clip();
-      }else{
-        ox.beginPath();ox.arc(side/2,side/2,side*.49,0,Math.PI*2);ox.clip();
-      }
-      ox.drawImage(planetAtlas,...P[i].tile,0,0,side,side);
-      ox.restore();
+    if(stills[i].naturalWidth){
+      ox.drawImage(stills[i],p.x-side/2,p.y-side/2,side,side);
     }else{
       ox.fillStyle=P[i].ac;ox.beginPath();ox.arc(p.x,p.y,radius,0,Math.PI*2);ox.fill();
     }
@@ -232,17 +230,28 @@ function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math
 
 /* akun lokal dan progres */
 var PF={a:"guest",l:[{id:"guest",n:"Tamu",c:"#a29e97"}]},PD;
-function emp(){return{journey:[],l:[],q:{b:0,n:0,c:0,t:0},g:{c:0,t:0},k:{n:0,s:"",a:0},m:{b:0,n:0,o:0,t:0},m2:{b:0,n:0,c:0},m3:{b:0,n:0,c:0,w:0},s:{d:"",n:0,m:0},dq:{d:"",rounds:0,correct:0,planets:0,done:0},x:0,b:[]}}
+var BDG=[["b1","Penjelajah","Selesaikan 1 materi",function(){return PD.l.length>=1}],["b2","Astronom","Selesaikan 6 materi",function(){return PD.l.length>=6}],["b3","Skor sempurna","Raih 5 dari 5 di kuis",function(){return PD.q.b>=5}],["b4","Konsisten","Main kuis 3 kali",function(){return PD.q.n>=3}],["history","Arsiparis","Pelajari 9 arsip sejarah",function(){return archiveCount()===9}],["b6","Komandan","Selesaikan Misi Komando",function(){return PD.k.n>0}],["b7","Api kecil","Streak 3 hari",function(){return PD.s.m>=3}],["b8","Api besar","Streak 7 hari",function(){return PD.s.m>=7}],["b9","Level 5","Capai level 5",function(){return lvl(PD.x)>=5}],["b12","Seribu XP","Kumpulkan 1.000 XP",function(){return PD.x>=1000}]];
+const badgeIds=new Set(BDG.map(([id])=>id));
+const quizLevels=[
+  {id:"mudah",name:"Mudah",planet:2,description:"Kenali planet dan fenomena sehari-hari."},
+  {id:"sedang",name:"Sedang",planet:3,description:"Pahami orbit, gravitasi, dan benda langit."},
+  {id:"sulit",name:"Sulit",planet:5,description:"Uji hitungan orbit dan detail misi antariksa."}
+].map(level=>({...level,ids:quizBank.flatMap((q,i)=>q.level===level.id?[i]:[])}));
+function emp(){return{journey:[],l:[],q:{b:0,n:0,c:0,t:0},k:{n:0,s:"",a:0},s:{d:"",n:0,m:0},dq:{d:"",rounds:0,correct:0,planets:0,done:0},x:0,b:[]}}
 function norm(r){var e=emp();if(!r||typeof r!=="object")return e;
-  const deck=r.quizDeck;
-  if(deck && Array.isArray(deck.order) && deck.order.length===quizBank.length &&
-     new Set(deck.order).size===quizBank.length && deck.order.every(i=>Number.isInteger(i)&&i>=0&&i<quizBank.length) &&
-     Number.isInteger(deck.cursor)&&deck.cursor>=0&&deck.cursor<=quizBank.length)e.quizDeck=deck;
+  for(const {id,ids} of quizLevels){
+    const deck=r.quizDeck?.[id];
+    if(deck && Array.isArray(deck.order) && deck.order.length===ids.length &&
+       new Set(deck.order).size===ids.length && deck.order.every(i=>ids.includes(i)) &&
+       Number.isInteger(deck.cursor)&&deck.cursor>=0&&deck.cursor<=ids.length){
+      (e.quizDeck??={})[id]=deck;
+    }
+  }
   if(Array.isArray(r.journey))e.journey=[...new Set(r.journey.filter(v=>typeof v==="string"))];
   if(Array.isArray(r.l))e.l=r.l.filter(function(x,i,a){return x>=0&&x<6&&x%1===0&&a.indexOf(x)===i});
   if(typeof r.x==="number"&&r.x>=0)e.x=Math.floor(r.x);
-  if(Array.isArray(r.b))e.b=r.b.filter(function(x){return typeof x==="string"}).slice(0,40);
-  ["q","g","k","m","m2","m3","s","dq"].forEach(function(k){if(r[k]&&typeof r[k]==="object")for(var x in e[k])if(typeof r[k][x]===typeof e[k][x])e[k][x]=r[k][x]});return e}
+  if(Array.isArray(r.b))e.b=[...new Set(r.b.filter(id=>badgeIds.has(id)))];
+  ["q","k","s","dq"].forEach(function(k){if(r[k]&&typeof r[k]==="object")for(var x in e[k])if(typeof r[k][x]===typeof e[k][x])e[k][x]=r[k][x]});return e}
 try{var pf0=JSON.parse(localStorage.getItem("sinyal-pf"));if(pf0&&pf0.l&&pf0.l.length&&pf0.a)PF=pf0}catch(e){}
 if(!PF.l.some(function(x){return x.id===PF.a}))PF.a=PF.l[0].id;
 function pact(){if(onlineUser)return onlineUser;return PF.l.filter(function(x){return x.id===PF.a})[0]||PF.l[0]}
@@ -263,22 +272,8 @@ var tq=[],tb=false;
 function toast(m){if(SET&&SET.toast===0)return;tq.push(m);if(!tb)tnext()}
 function tnext(){var m=tq.shift();if(!m){tb=false;return}tb=true;var d=document.createElement("div");d.className="toast";d.textContent=m;document.body.appendChild(d);setTimeout(function(){d.remove();tnext()},reduce?1600:2200)}
 function xpchip(){var c=$("xpc");if(c)c.textContent="Lv "+lvl(PD.x)+" · "+PD.x+" XP"}
-var BDG=[["b1","Penjelajah","Selesaikan 1 materi",function(){return PD.l.length>=1}],["b2","Astronom","Selesaikan 6 materi",function(){return PD.l.length>=6}],["b3","Skor sempurna","Raih 5 dari 5 di kuis",function(){return PD.q.b>=5}],["b4","Konsisten","Main kuis 3 kali",function(){return PD.q.n>=3}],["history","Arsiparis","Pelajari 9 arsip sejarah",function(){return archiveCount()===9}],["b6","Komandan","Selesaikan Misi Komando",function(){return PD.k.n>0}],["b7","Api kecil","Streak 3 hari",function(){return PD.s.m>=3}],["b8","Api besar","Streak 7 hari",function(){return PD.s.m>=7}],["b9","Level 5","Capai level 5",function(){return lvl(PD.x)>=5}],["b10","Penghindar","Bertahan 60 detik di Sinyal Runner",function(){return PD.m.t>=60}],["b11","Kolektor sinyal","Kumpulkan 50 sinyal di Sinyal Runner",function(){return PD.m.o>=50}],["b12","Seribu XP","Kumpulkan 1.000 XP",function(){return PD.x>=1000}],["b13","Presisi","Combo 10 di Orbit Lock",function(){return PD.m2.c>=10}],["b14","Dua arena","Mainkan Runner dan Orbit Lock",function(){return PD.m.n>0&&PD.m2.n>0}],["b15","Detektif Kosmos","Raih skor 200+ di Detektif Kosmos",function(){return PD.m3.b>=200}]];
 function badges(){dq();var ch=0;BDG.forEach(function(b){if(PD.b.indexOf(b[0])<0&&b[3]()){PD.b.push(b[0]);ch=1;toast("Lencana baru: "+b[1])}});if(ch)psave()}
 function xp(n,why){if(n<=0)return;var l0=lvl(PD.x);streak();PD.x+=n;var l1=lvl(PD.x);toast("+"+n+" XP"+(why?" · "+why:""));if(l1>l0)toast("Naik level! Level "+l1+": "+ttl(l1));badges();psave();xpchip()}
-function LV(){
-  var level=lvl(PD.x),current=PD.x%150;
-  var stats=[[PD.x,"Total XP"],[curStreak(),"Streak hari"],[PD.s.m,"Streak terbaik"],[PD.m.b,"Skor Runner"],[PD.m2.b,"Skor Orbit Lock"],[PD.m3.w,"Wawasan game"]];
-  return `<section class="card lvc">
-    <div class="level-heading"><span class="level-icon" aria-hidden="true">✦</span>
-      <div><h3>${ttl(level)} · Level ${level}</h3><small>${esc(pact().n)} · Penjelajah Tata Surya</small></div>
-      <b>${150-current} XP menuju Lv ${level+1}</b></div>
-    <div class="level-label">XP level ini <b>${current} / 150 XP</b></div>
-    <div class="bar"><i style="width:${current/1.5}%"></i></div>
-    <div class="stt">${stats.map(([v,label])=>`<div><b>${v}</b><span>${label}</span></div>`).join("")}</div>
-  </section>`;
-}
-
 /* learn */
 var L=[
 {t:"Matahari, bintang kita",st:"Matahari",h1:"Matahari,",h2:"Bintang Kita",lvl:"Mudah",dur:"5–7 Menit Baca",
@@ -535,16 +530,54 @@ lshow();
 
 /* quiz: acak soal dan urutan jawaban setiap putaran */
 var rnd=[],qi=0,sc=0,NQ=5;
-var answers,roundProfile,roundComplete;
-function newRound(){
+var answers,roundProfile,roundComplete,roundLevel;
+$("quiz-levels").innerHTML=quizLevels.map(({id,name,planet,description},i)=>`
+  <label class="quiz-level">
+    <input type="radio" name="difficulty" value="${id}" ${i===0?"checked":""}>
+    <span class="quiz-orb">${planetIcon(P[planet])}</span>
+    <strong>${name}</strong><span class="quiz-desc">${description}</span>
+  </label>`).join("");
+function quizSetup(){
+  $("quiz-frame").hidden=true;
+  $("quiz-setup").hidden=false;
+  const resume=$("quiz-resume");
+  resume.hidden=roundProfile!==PD || roundComplete;
+  if(!resume.hidden)resume.textContent="Lanjutkan sesi "+roundLevel.name+" · "+(qi+1)+"/"+NQ;
+  $("qz").replaceChildren();
+  fitQuiz();
+}
+function showRound(){
+  $("quiz-setup").hidden=true;
+  $("quiz-frame").hidden=false;
+  quiz();
+  fitQuiz();
+  const title=$("qz").querySelector("h3");
+  title.tabIndex=-1;
+  title.focus({preventScroll:true});
+}
+$("quiz-launch").onsubmit=function(e){
+  e.preventDefault();
+  const selected=quizLevels.find(level=>level.id===this.elements.difficulty.value);
+  if(!selected || $("quiz-setup").hidden)return;
+  newRound(selected);
+  showRound();
+};
+$("quiz-resume").onclick=()=>{if(roundProfile===PD&&!roundComplete)showRound()};
+$("quiz-change").onclick=()=>{
+  quizSetup();
+  $("quiz-levels").querySelector("input:checked").focus({preventScroll:true});
+};
+function newRound(level){
+  roundLevel=level;
   // Draw a full cycle without replacement. Keep the last round out of
   // the next cycle's first draw, including across page reloads.
-  var deck=PD.quizDeck;
-  if(!deck || deck.order.length!==quizBank.length || deck.cursor+NQ>quizBank.length){
+  PD.quizDeck??={};
+  var deck=PD.quizDeck[level.id];
+  if(!deck || deck.cursor+NQ>level.ids.length){
     const recent=new Set(deck?deck.order.slice(-NQ):[]);
-    const order=shuf(quizBank.map((_,i)=>i));
+    const order=shuf(level.ids);
     const first=order.filter(i=>!recent.has(i)).slice(0,NQ);
-    deck=PD.quizDeck={order:first.concat(order.filter(i=>!first.includes(i))),cursor:0};
+    deck=PD.quizDeck[level.id]={order:first.concat(order.filter(i=>!first.includes(i))),cursor:0};
   }
   rnd=deck.order.slice(deck.cursor,deck.cursor+NQ).map(id=>{
     const q=quizBank[id],ix=shuf([0,1,2,3]);
@@ -580,16 +613,17 @@ function quizSide(){
       b.onclick=function(){var idx=+b.dataset.qi;if(idx<=answers.length){qi=idx;quiz()}};
     });
   }
-  if(ft)ft.textContent=QFACTS[(PD.quizDeck.cursor/NQ+qi)%QFACTS.length];
-  if($("q-shuffle"))$("q-shuffle").onclick=function(){newRound();quiz()};
+  if(ft)ft.textContent=QFACTS[(PD.quizDeck[roundLevel.id].cursor/NQ+qi)%QFACTS.length];
 }
 function fitQuiz(){
   if(cp!=="kuis")return;
-  const quizPage=$("quiz-page"),frame=$("quiz-frame");
+  const quizPage=$("quiz-page"),frame=$("quiz-setup").hidden?$("quiz-frame"):$("quiz-setup");
   quizPage.style.paddingTop=Math.ceil($("pill").getBoundingClientRect().bottom+12)+"px";
   frame.style.zoom=1;
   // Shrink only if the content's minimum dimensions exceed the viewport.
-  const scale=Math.min(1,quizPage.clientWidth/frame.scrollWidth,frame.clientHeight/frame.scrollHeight);
+  const style=getComputedStyle(quizPage);
+  const height=quizPage.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom);
+  const scale=Math.min(1,frame.clientWidth/frame.scrollWidth,Math.min(height,frame.clientHeight)/frame.scrollHeight);
   if(scale<1)frame.style.zoom=Math.max(.3,scale-.015);
 }
 addEventListener("resize",fitQuiz);
@@ -603,10 +637,10 @@ function quiz(){
   if(!q){
     el.innerHTML=`<div class="quiz-result"><span class="eyebrow">Kuis Selesai</span><h3>Skor akhir · ${sc}/${NQ}</h3>
       <p>${sc===NQ?"Sempurna! Bonus 30 XP untuk semua jawaban benar.":sc>=3?"Bagus! Terus asah pemahamanmu tentang tata surya.":"Baca kembali materi lalu coba soal baru."}</p>
-      <button class="btn" id="qr">↻ Ulangi kuis</button> <a href="#belajar" class="ghost">Kembali belajar</a></div>`;
-    $("qr").onclick=function(){newRound();quiz()};return;
+      <button class="btn" id="qr">Pilih tingkat lagi</button> <a href="#belajar" class="ghost">Kembali belajar</a></div>`;
+    $("qr").onclick=$("quiz-change").onclick;return;
   }
-  el.innerHTML=`<div class="quiz-meta"><span>Soal ${qi+1}/${NQ} · Astronomi</span><span>+15 XP / jawaban benar</span></div>
+  el.innerHTML=`<div class="quiz-meta"><span>Soal ${qi+1}/${NQ} · ${roundLevel.name}</span><span>+15 XP / jawaban benar</span></div>
     <h3 class="qq">${esc(q.q)}</h3>
     <div class="quiz-options">${q.o.map((o,i)=>`<button class="opt ${answered?(i===q.a?"ok":i===picked?"no":""):""}" data-i="${i}" ${answered?"disabled":""}><b>${"ABCD"[i]}</b>${esc(o)}</button>`).join("")}</div>
     <p role="status" id="qe">${answered?(picked===q.a?"Benar! ":"Belum tepat. Jawabannya "+esc(q.o[q.a])+". ")+esc(q.e):""}</p>
@@ -630,41 +664,6 @@ function quiz(){
   };
 }
 
-/* kursor + efek klik */
-var cr=$("cr"),cd=$("cd"),fx=$("fx"),fc=fx.getContext("2d"),px=-100,py=-100,rx=-100,ry=-100,hv=1,parts=[],fa=false,curOn=false;
-function fsize(){fx.width=innerWidth;fx.height=innerHeight}
-fsize();addEventListener("resize",fsize);
-function cloop(){
-  rx+=(px-rx)*.22;ry+=(py-ry)*.22;
-  cr.style.transform="translate("+rx+"px,"+ry+"px) translate(-50%,-50%) scale("+hv+")";
-  cd.style.transform="translate("+px+"px,"+py+"px) translate(-50%,-50%)";
-  requestAnimationFrame(cloop);
-}
-addEventListener("pointermove",function(e){
-  px=e.clientX;py=e.clientY;
-  if(!curOn&&e.pointerType==="mouse"){curOn=true;rx=px;ry=py;document.body.classList.add("cur");requestAnimationFrame(cloop)}
-});
-document.addEventListener("pointerover",function(e){hv=e.target.closest&&e.target.closest("a,button,summary,input,label,#oc,#pl")?1.7:1});
-function floop(){
-  fc.clearRect(0,0,fx.width,fx.height);
-  parts=parts.filter(function(o){
-    if(o.ring){o.r+=2.6;o.l-=.045;fc.globalAlpha=Math.max(o.l,0);fc.strokeStyle=o.c;fc.lineWidth=2;fc.beginPath();fc.arc(o.x,o.y,o.r,0,6.2832);fc.stroke();return o.l>0}
-    o.x+=o.vx;o.y+=o.vy;o.vx*=.94;o.vy*=.94;o.l-=.026;fc.globalAlpha=Math.max(o.l,0);fc.fillStyle=o.c;fc.strokeStyle=o.c;
-    if(o.st){fc.lineWidth=1.5;fc.beginPath();fc.moveTo(o.x-o.s*2.4,o.y);fc.lineTo(o.x+o.s*2.4,o.y);fc.moveTo(o.x,o.y-o.s*2.4);fc.lineTo(o.x,o.y+o.s*2.4);fc.stroke()}
-    else{fc.beginPath();fc.arc(o.x,o.y,o.s,0,6.2832);fc.fill()}
-    return o.l>0;
-  });
-  fc.globalAlpha=1;
-  if(parts.length)requestAnimationFrame(floop);else{fa=false;fc.clearRect(0,0,fx.width,fx.height)}
-}
-addEventListener("pointerdown",function(e){
-  if(reduce||document.body.classList.contains("lite"))return;
-  var col=getComputedStyle(root).getPropertyValue("--ac").trim()||"#f6c98f";
-  for(var i=0;i<16;i++){var a=i/16*6.2832+Math.random()*.3,v=1.8+Math.random()*3.4;parts.push({x:e.clientX,y:e.clientY,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,c:col,s:1+Math.random()*1.8,st:i%3===0})}
-  parts.push({ring:1,x:e.clientX,y:e.clientY,r:4,l:1,c:col});
-  if(!fa){fa=true;requestAnimationFrame(floop)}
-});
-
 /* Shared desktop planet renderer. Script packs work even when index.html
    is opened directly from disk, where WebGL cannot sample file:// images. */
 var planetModels=(function(){
@@ -675,7 +674,7 @@ var planetModels=(function(){
   function load(index){
     return new Promise((resolve,reject)=>{
       const script=document.createElement("script");
-      script.src="assets/maps/"+names[index]+".js";
+      script.src="assets/maps/"+(quality()==="high"?"":quality()+"/")+names[index]+".js";
       script.onerror=()=>{script.remove();reject(new Error("Missing "+script.src))};
       script.onload=async()=>{
         script.remove();
@@ -710,6 +709,7 @@ var planetModels=(function(){
     const sun=new THREE.DirectionalLight(0xfff9f1,1.18);
     sun.position.set(-5,2.5,5);
     scene.add(sun,new THREE.AmbientLight(0xc5d6ff,.14));
+    return sun;
   }
   function surfaceMaterial(){
     const mat=new THREE.MeshPhongMaterial({specular:0x050505,shininess:20});
@@ -765,6 +765,7 @@ var planetModels=(function(){
     async function set(i){
       if(current===i)return;
       release(current);current=i;piv.visible=false;onReady(false);
+      if(i<0)return;
       try{
         const task=acquire(i),maps=await task;
         if(current!==i||cache.get(i)?.promise!==task)return;
@@ -785,16 +786,16 @@ var planetModels=(function(){
         mesh.rotation.y=cl.rotation.y=i===2?-1.85:i===4?-.92:0;
         piv.visible=true;onReady(true);
       }catch(err){
-        if(current===i){release(i);current=-1;onReady(false);console.warn("Planet texture unavailable",err)}
+        if(current===i){release(i);current=-1;onReady(false,true);console.warn("Planet texture unavailable",err)}
       }
     }
-    return {piv,spin,cl,set,sc:1,tsc:1,tx:0};
+    return {piv,grp,spin,cl,set,sc:1,tsc:1,tx:0};
   }
-  return {create,light};
+  return {create,light,acquire,release};
 })();
 
 var GL3=null;
-(function(){
+function initGlobe(){
   if(!window.THREE)return;
   var cv=document.createElement("canvas"),ren;cv.id="gl";cv.setAttribute("aria-hidden","true");
   try{ren=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true})}catch(e){return}
@@ -802,50 +803,52 @@ var GL3=null;
   ren.setPixelRatio(dpr);ren.setClearColor(0x000000,0);ren.outputEncoding=THREE.sRGBEncoding;
 
   var sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1.35,.1,50);cam.position.set(0,0,6.34);
-  planetModels.light(sc);
+  const sun=planetModels.light(sc);
+  let explorer;
   var pitch=.2;
-  var rig=planetModels.create(sc,pitch,ready=>{
+  var rig=planetModels.create(sc,pitch,(ready,failed)=>{
     $("pl").classList.toggle("d3",ready);
     cv.hidden=!ready;
+    if(failed&&cp==="eksplorasi")showFlat("Tekstur tidak tersedia. Kamu bisa menjelajah dalam 2D atau mencoba lagi.");
+    if(ready&&cp==="eksplorasi"&&wants3D(cp))$("focus-fallback").hidden=true;
   });
   var piv=rig.piv,spin=rig.spin,clouds=rig.cl;
   document.body.appendChild(cv);
   var drag=false,lx=0,ly=0,yaw=0,sv=.002,def=reduce?0:.002;
-  on("pointerdown",function(e){drag=true;lx=e.clientX;ly=e.clientY;try{e.currentTarget.setPointerCapture(e.pointerId)}catch(x){}});
+  $("mid").addEventListener("pointerdown",function(e){if(!e.isPrimary||!wants3D(cp)){drag=false;return}drag=true;lx=e.clientX;ly=e.clientY;try{e.currentTarget.setPointerCapture(e.pointerId)}catch(x){}});
   addEventListener("pointermove",function(e){if(!drag)return;var dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;yaw+=dx*.008;sv=dx*.008;pitch=Math.max(.05,Math.min(.9,pitch+dy*.004));piv.rotation.x=pitch});
   addEventListener("pointerup",function(){drag=false});addEventListener("pointercancel",function(){drag=false});
-  var zt=1,zc=1,pts={},pd0=0,mid=$("mid");
-  function setZ(v){
-    zt=Math.max(1,Math.min(4,v));document.body.classList.toggle("zm",zt>1.25);if(zt>1.25)fitUI();
-  }
-  function on(ev,fn,o){$("mid").addEventListener(ev,fn,o);$("zl").addEventListener(ev,fn,o)}
-  on("wheel",function(e){e.preventDefault();setZ(zt*(e.deltaY<0?1.12:.89))},{passive:false});
-  on("dblclick",function(){setZ(zt>1.5?1:2.6)});
-  on("pointerdown",function(e){pts[e.pointerId]=[e.clientX,e.clientY];var k=Object.keys(pts);if(k.length===2){drag=false;pd0=Math.hypot(pts[k[0]][0]-pts[k[1]][0],pts[k[0]][1]-pts[k[1]][1])}});
-  addEventListener("pointermove",function(e){if(!pts[e.pointerId])return;pts[e.pointerId]=[e.clientX,e.clientY];var k=Object.keys(pts);if(k.length===2){var d=Math.hypot(pts[k[0]][0]-pts[k[1]][0],pts[k[0]][1]-pts[k[1]][1]);if(pd0)setZ(zt*d/pd0);pd0=d}});
-  function pup(e){delete pts[e.pointerId];pd0=0}
-  addEventListener("pointerup",pup);addEventListener("pointercancel",pup);
-  var zb=document.createElement("div");zb.className="zc";zb.innerHTML='<button aria-label="Perbesar planet">+</button><button aria-label="Perkecil planet">&minus;</button><button aria-label="Ukuran normal">1x</button>';document.body.appendChild(zb);
-  zb.children[0].onclick=function(){setZ(zt*1.35)};zb.children[1].onclick=function(){setZ(zt/1.35)};zb.children[2].onclick=function(){setZ(1)};
   function loop(){
     requestAnimationFrame(loop);
-    if(!GL3||document.body.dataset.p!=="beranda"||document.body.classList.contains("lite"))return;
+    if(!GL3||!rig.piv.visible||!wants3D(cp)||!["beranda","eksplorasi"].includes(cp))return;
     var w=innerWidth,h=innerHeight;
     if(w!==lw||h!==lh){lw=w;lh=h;ren.setSize(w,h,false)}
-    zc+=(zt-zc)*(reduce?1:.14);
-    var pe=$("pl"),rc=pe.getBoundingClientRect(),r0=rc.width/2,ppu=Math.max(r0*zc,4);
-    cam.aspect=w/h;cam.fov=2*Math.atan(h/(2*6.34*ppu))*57.29578;
-    cam.position.x=-(rc.left+r0-w/2)/ppu;cam.position.y=(rc.top+rc.height/2-h/2)/ppu;cam.updateProjectionMatrix();
-    cv.style.opacity=getComputedStyle(pe).opacity;
+    if(explorer?.active){cv.style.opacity=1;explorer.render(w,h);return}
+    const view=homeView(w,h);
+    cam.aspect=w/h;cam.fov=view.fov;
+    cam.position.set(view.x,view.y,6.34);cam.updateProjectionMatrix();
+    cv.style.opacity=getComputedStyle($("pl")).opacity;
     if(!drag&&!reduce){yaw+=sv;sv+=(def-sv)*.03}
     spin.rotation.y=yaw;clouds.rotation.y+=reduce?0:.0005;
     ren.render(sc,cam);
   }
-  GL3={set:rig.set};requestAnimationFrame(loop);
-})();
+  function homeView(w,h){
+    const rc=$("pl").getBoundingClientRect(),ppu=Math.max(rc.width/2,4);
+    return {fov:2*Math.atan(h/(2*6.34*ppu))*57.29578,
+      x:-(rc.left+rc.width/2-w/2)/ppu,y:(rc.top+rc.height/2-h/2)/ppu};
+  }
+  explorer=window.createPlanetFocus?.({
+    planetIcon,
+    homeView,acquire:planetModels.acquire,release:planetModels.release,
+    rig,cam,ren,scene:sc,sun,planets:P,current:()=>cur,reduced:()=>reduce,
+    choose(i){clearTimeout(timer);document.body.classList.remove("sw");cur=i;apply()},
+    onClose(){yaw=spin.rotation.y;sv=def}
+  });
+  GL3={set:rig.set,explorer,ren};requestAnimationFrame(loop);
+}
 
 /* pengaturan aksesibilitas */
-var SET={sz:0,hc:0,lite:0,toast:1,stars:1,names:1,motion:reduce?1:0,spacing:0};
+var SET={graphics:"auto",quality:"auto",density:1,sz:0,hc:0,lite:0,toast:1,stars:1,names:1,motion:reduce?1:0,spacing:0};
 try{var s0=JSON.parse(localStorage.getItem("sinyal-set"));if(s0&&typeof s0==="object")Object.assign(SET,s0)}catch(e){}
 function sapply(){
   root.style.fontSize=["100%","112.5%","125%"][SET.sz||0];
@@ -855,11 +858,11 @@ function sapply(){
   document.body.classList.toggle("wide-text",!!SET.spacing);
   document.body.classList.toggle("calm",!!SET.motion);
   var changed=reduce!==!!SET.motion;reduce=!!SET.motion;
-  cancelAnimationFrame(starFrame);draw();
+  cancelAnimationFrame(starFrame);size();draw();
   if(changed){paused=reduce;orbitPlayState()}
   if(cp==="setting"){
     $("stsz").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.sz===SET.sz));
-    $("stars").disabled=!!SET.lite;
+    syncGraphicChoices();
     $("strst").dataset.ok="0";$("strst").textContent="Reset progres";
   }
 }
@@ -996,8 +999,17 @@ function av(){var a=pact(),b=$("av");if(b){b.textContent=a.id==="guest"?"?":a.n.
 function pswitch(id){PF.a=id;pload();done=PD.l;psave();av();lprog();lshow();prof()}
 var COLS=["#f6c98f","#6fb6ff","#8fe3e6","#f08a5d","#b8a4ff","#9be28f"],pcol=COLS[0],pmsg="",pdel=false;
 function mergeIn(x){
-  var n=norm(x);if(n.quizDeck && (!PD.quizDeck || n.q.n>PD.q.n))PD.quizDeck=n.quizDeck;PD.journey=[...new Set(PD.journey.concat(n.journey))];n.l.forEach(function(i){if(PD.l.indexOf(i)<0)PD.l.push(i)});
-  ["q","g","m","m2","m3"].forEach(function(k){for(var f in PD[k])PD[k][f]=Math.max(PD[k][f],n[k][f])});PD.x=Math.max(PD.x,n.x);n.b.forEach(function(i){if(PD.b.indexOf(i)<0)PD.b.push(i)});var ms=Math.max(PD.s.m,n.s.m);if(n.s.d>PD.s.d)PD.s=n.s;PD.s.m=ms;
+  var n=norm(x);
+  if(n.quizDeck){
+    PD.quizDeck??={};
+    for(const {id} of quizLevels){
+      const incoming=n.quizDeck[id];
+      if(incoming && (!PD.quizDeck[id] || n.q.n>PD.q.n))PD.quizDeck[id]=incoming;
+    }
+  }
+  PD.journey=[...new Set(PD.journey.concat(n.journey))];n.l.forEach(function(i){if(PD.l.indexOf(i)<0)PD.l.push(i)});
+  for(const field in PD.q)PD.q[field]=Math.max(PD.q[field],n.q[field]);
+  PD.x=Math.max(PD.x,n.x);n.b.forEach(function(i){if(PD.b.indexOf(i)<0)PD.b.push(i)});var ms=Math.max(PD.s.m,n.s.m);if(n.s.d>PD.s.d)PD.s=n.s;PD.s.m=ms;
   if(n.k.n>PD.k.n)PD.k=n.k;
   if(n.dq.d===today()){
     dq();
@@ -1007,48 +1019,95 @@ function mergeIn(x){
   psave();
 }
 function archiveCount(){return PD.journey.filter(key=>/^archive-[0-8]$/.test(key)).length}
-function badgePanel(){
-  var count=BDG.filter(b=>PD.b.includes(b[0])).length;
-  return `<section class="card wide badge-panel">
-    <div class="library-heading"><h3>Lencana <small>${count}/${BDG.length}</small></h3>
-    <div class="mission-filters">${["Semua","Terbuka","Terkunci"].map((t,i)=>`<button data-badge="${i}" aria-pressed="${!i}">${t} (${[BDG.length,count,BDG.length-count][i]})</button>`).join("")}</div></div>
-    <div class="badge-list">${BDG.map(([id,name,desc])=>{
-      var on=PD.b.includes(id);
-      return `<div data-earned="${on}"><i aria-hidden="true">${on?"✦":"◇"}</i><strong>${esc(name)}</strong><span>${esc(desc)}</span></div>`;
-    }).join("")}</div><p id="badge-empty" hidden>Belum ada lencana di kategori ini.</p></section>`;
+let profileTab="Ringkasan";
+function awardIcon(id){
+  const paths={
+    b1:"M3 20 9 5l2 7 7 2Z M17 3v6m-3-3h6",
+    b2:"M3 10l15-7 3 6-15 7z M12 13l-4 8m4-8 5 8",
+    b3:"M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z",
+    b4:"M5 7h14l-4-4m4 14H5l4 4 M19 7v5M5 17v-5",
+    history:"M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1zM12 6v14",
+    b6:"M3 6l5 5 4-8 4 8 5-5-2 12H5z M6 21h12",
+    b7:"M12 2C14 9 5 9 6 16a6 6 0 0 0 12 0Q19 9 12 2Z",
+    b8:"M10 2Q22 9 19 17a8 8 0 0 1-15-4l3 2z M12 11q-6 10 0 10t0-10",
+    b9:"M3 18l9-7 9 7M3 11l9-7 9 7",
+    b12:"M14 2 4 14h7l-1 8 10-12h-7z",
+  };
+  return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[id]}"/></svg>`;
 }
-function copyProgress(status,field){
-  var code=btoa(unescape(encodeURIComponent(JSON.stringify({v:1,d:PD}))));
-  function manual(){
-    field.hidden=false;field.value=code;field.focus();field.select();
-    status.textContent="Salin kode yang dipilih untuk memindahkan progres.";
-  }
-  if(!navigator.clipboard)return manual();
-  navigator.clipboard.writeText(code).then(()=>status.textContent="Kode progres disalin.",manual);
+function awards(preview){
+  const values={
+    b1:[PD.l.length,1],b2:[PD.l.length,6],b3:[PD.q.b,5],b4:[PD.q.n,3],
+    history:[archiveCount(),9],b6:[PD.k.n,1],b7:[PD.s.m,3],b8:[PD.s.m,7],
+    b9:[lvl(PD.x),5],b12:[PD.x,1000]
+  };
+  const earned=BDG.filter(([id])=>PD.b.includes(id));
+  const list=preview?[...earned.reverse(),...BDG.filter(([id])=>!PD.b.includes(id))].slice(0,3):BDG;
+  return `<section class="pf-box pf-awards">
+    <div class="pf-head"><h3>Penghargaan <small>${earned.length}/${BDG.length}</small></h3>
+    ${preview?'<button class="pf-link" data-section="Penghargaan">Lihat semua →</button>':
+    '<div class="mission-filters">'+["Semua","Diraih","Terkunci"].map((t,i)=>`<button data-badge="${i}" aria-pressed="${!i}">${t}</button>`).join("")+'</div>'}</div>
+    <div class="pf-medals">${list.map(([id,title,desc])=>{
+      const has=PD.b.includes(id),[n,total]=values[id],value=Math.min(total,Math.floor(n));
+      return `<div data-earned="${has}"><i>${awardIcon(id)}</i><strong>${title}</strong><span>${desc}</span>
+        <small>${has?"✓ Diraih":`Terkunci · ${value}/${total}`}</small></div>`;
+    }).join("")}</div>
+    ${preview?"":'<p id="badge-empty" role="status" hidden>Belum ada penghargaan di kategori ini.</p>'}
+  </section>`;
+}
+function profileOverview(){
+  const rows=[["Materi selesai",PD.l.length,L.length,"belajar"],["Skor kuis terbaik",PD.q.b,5,"kuis"],["Arsip sejarah",archiveCount(),9,"sejarah"],["Misi Komando",Math.min(PD.k.n,1),1,"komando"]];
+  return `<div class="pf-grid">
+    <section class="pf-box"><div class="pf-head"><h3>Progres belajar</h3><button class="pf-link" id="profile-continue">${PD.l.length===L.length?"Mulai kuis":"Lanjut belajar"} →</button></div>
+    ${rows.map(([label,n,total,page])=>`<a class="pf-row" href="#${page}">${label}<span class="pf-track"><i style="width:${n/total*100}%"></i></span><b>${n} / ${total}</b></a>`).join("")}
+    <p class="pf-detail">${PD.q.n} kali kuis · ${PD.k.n} misi Komando selesai${PD.k.s?" · "+esc(PD.k.s):""}</p></section>
+    ${awards(true)}
+  </div>`;
 }
 function prof(){
-  $("profile-kind").textContent=onlineUser?"Akun online · "+onlineUser.name:PF.a==="guest"?"Akun Tamu · Lokal":"Profil lokal · "+pact().n;
-
-  var a=pact(),nl=PD.l.length,bq=PD.q.b/5,bg=archiveCount()/9,bk=PD.k.n>0?1:0,ov=Math.round((nl/6+bq+bg+bk)/4*100);
-  function row(n,v,t){return'<div class="mt"><span>'+n+'</span><div class="bar"><i style="width:'+Math.round(v*100)+'%"></i></div><b>'+t+'</b></div>'}
-
-  $("pfv").innerHTML='<div class="pfg">'+
-   LV()+
-   '<div class="card progress-panel"><div><div class="library-heading"><h3>Progres '+esc(a.n)+'</h3><button class="ghost" id="profile-continue">Lanjut belajar →</button></div><div class="ov"><div class="pr" style="--p:'+ov+'"><b>'+ov+'%</b></div><p class="note" style="margin:0">Rata-rata dari materi, kuis, sejarah, dan Misi Komando.</p></div>'+
-   row("Materi belajar",nl/6,nl+"/6")+row("Kuis terbaik",bq,PD.q.b+"/5")+row("Arsip sejarah",bg,archiveCount()+"/9")+row("Misi Komando",bk,bk+"/1")+
-   '<p class="note">Kuis dimainkan '+PD.q.n+' kali.'+(PD.k.s?' Gaya kepemimpinan terakhir: '+esc(PD.k.s)+'.':'')+'</p></div></div>'+
-   acctCard()+
-   badgePanel()+
+  const a=pact(),u=authUser(),level=lvl(PD.x),current=PD.x%150;
+  const initial=Array.from(a.n.trim())[0]||"?";
+  const stats=[["Total XP",PD.x.toLocaleString("id-ID")],["Streak aktif",curStreak()+" hari"],["Streak terbaik",PD.s.m+" hari"],["Penghargaan",BDG.filter(([id])=>PD.b.includes(id)).length+" / "+BDG.length]];
+  $("pfv").innerHTML=`
+    <section class="pf-hero">
+    <div class="pf-identity"><div class="pf-avatar" aria-hidden="true">${esc(initial.toUpperCase())}${a.photo?`<img alt="" referrerpolicy="no-referrer" src="${esc(a.photo)}">`:""}</div>
+        <div><span class="pf-eyebrow">${onlineUser?"Akun online":a.id==="guest"?"Mode tamu":"Profil lokal"}</span>
+        <h2>${esc(a.n)}</h2>
+        ${onlineUser?'<span id="sync-state" role="status">'+esc(syncText)+'</span>':'<span>Progres tersimpan di browser ini.</span>'}</div>
+      </div>
+      <div class="pf-rank"><div><strong>${ttl(level)} · Level ${level}</strong><span>${150-current} XP menuju level ${level+1}</span></div>
+        <div class="pf-track" role="progressbar" aria-label="XP level ini" aria-valuenow="${current}" aria-valuemin="0" aria-valuemax="150"><i style="width:${current/1.5}%"></i></div>
+      </div>
+      <div class="pf-stats">${stats.map(([label,v])=>`<div><b>${v}</b><span>${label}</span></div>`).join("")}</div>
+    </section>
+    <div class="pf-head pf-nav"><div>${["Ringkasan","Penghargaan","Kelola akun"].map(t=>`<button data-section="${t}" aria-pressed="${t===profileTab}">${t}</button>`).join("")}</div>
+      ${!u?'<button class="btn" data-act="masuk">Masuk atau daftar</button>':'<a class="pf-link" href="#setting">Pengaturan ↗</a>'}</div>
+    ${onlineUser?`<div class="pf-alert" id="pf-conflict" ${account.conflict?"":"hidden"}>Ada perubahan di perangkat lain.<button class="ghost" data-act="reconcile">Gabungkan perubahan</button></div>`:""}
+    ${guestCopy?`<div class="pf-alert">Progres tamu tersedia di perangkat ini (${guestCopy.x} XP).<button class="ghost" data-act="importGuest">Gabungkan ke akun</button></div>`:""}
+    ${profileTab==="Ringkasan"?profileOverview():profileTab==="Penghargaan"?awards(false):accountSettings()}
+    <p id="zm" role="status">${esc(pmsg)}</p>`;
+  const photo=$("pfv").querySelector(".pf-avatar img");
+  if(photo)photo.onerror=()=>photo.remove();
+  pmsg="";
+}
+function accountSettings(){
+  const a=pact();
+  return '<div class="pfg">'+acctCard()+
    (onlineUser?'':'<div class="card"><div><h3>Profil di perangkat ini</h3>'+(a.id==="guest"?'<p class="note">Kamu masuk sebagai Tamu. Buat akun agar progres tersimpan atas namamu. Progres tamu akan dibawa.</p>':'')+
    '<div class="ph" style="margin-bottom:1rem">'+PF.l.map(function(x){return'<div class="gi"><div><b>'+esc(x.n)+'</b><span>'+(x.id===PF.a?"Sedang dipakai":x.id==="guest"?"Tanpa akun":"Akun lokal")+'</span></div>'+(x.id===PF.a?'':'<button class="sy" data-u="'+x.id+'">Pakai</button>')+'</div>'}).join("")+'</div>'+
    '<input id="zn" class="srch" maxlength="20" placeholder="Nama untuk akun baru" aria-label="Nama akun baru"><div class="cols" id="zc">'+COLS.map(function(c){return'<button class="sw2" data-c="'+c+'" aria-label="Warna '+c+'" aria-pressed="'+(c===pcol)+'" style="background:'+c+'"></button>'}).join("")+'</div>'+
    '<div class="nv" style="margin-top:0"><button class="btn" id="zb">Buat profil lokal</button>'+(a.id==="guest"?'':'<button class="ghost" id="zx">Keluar ke Tamu</button><button class="ghost" id="zd">'+(pdel?"Klik lagi untuk menghapus":"Hapus akun ini")+'</button>')+'</div></div></div>')+
-   '<div class="card"><div><h3>Pindahkan progres</h3><p class="note" style="margin:0">Salin kode untuk memulihkan progres di perangkat lain. Progres yang dipulihkan akan digabungkan dengan pencapaianmu.</p><div class="nv"><button class="ghost" id="zk">Salin kode progres</button><button class="ghost" id="zr">Pulihkan dari kode</button></div><textarea id="zi" aria-label="Kode progres" placeholder="Tempel kode di sini untuk memulihkan"></textarea></div></div>'+
-   '</div><p class="note" id="zm" role="status" style="margin-top:1rem">'+pmsg+'</p>';
-  pmsg="";
+   '</div>';
 }
 $("pfv").addEventListener("click",function(e){
   var t=e.target.closest("button");if(!t)return;
+  if(t.dataset.section){
+    profileTab=t.dataset.section;pdel=false;prof();
+    const selected=$("pfv").querySelector('.pf-nav [aria-pressed=true]');
+    selected.focus({preventScroll:true});
+    if(selected.getBoundingClientRect().top<90)selected.scrollIntoView({block:"center"});
+    return;
+  }
   if(t.dataset.act){authAct(t.dataset.act);return}
   if(t.dataset.u){var pu=PF.l.filter(function(x){return x.id===t.dataset.u})[0],cu=authUser();if(pu&&pu.auth&&!(cu&&cu.id===pu.id)){authOpen("lokal",{email:(aload().users.filter(function(x){return x.id===pu.id})[0]||{}).email});return}pdel=false;pswitch(t.dataset.u);return}
   if(t.dataset.c){pcol=t.dataset.c;[].forEach.call($("zc").children,function(x){x.setAttribute("aria-pressed",x===t)});return}
@@ -1080,142 +1139,10 @@ $("pfv").addEventListener("click",function(e){
     $("badge-empty").hidden=!!$("pfv").querySelector("[data-earned]:not([hidden])");
     return;
   }
-  if(t.id==="zk")return copyProgress($("zm"),$("zi"));
-  if(t.id==="zr"){
-    try{var o=JSON.parse(decodeURIComponent(escape(atob($("zi").value.trim()))));if(o.v!==1||!Array.isArray(o.d?.l)||!Number.isFinite(o.d.x))throw Error();mergeIn(o.d);av();lprog();lshow();pmsg="Progres dipulihkan dan digabungkan.";prof()}
-    catch(x){$("zm").textContent="Kode tidak valid. Pastikan seluruh kode tersalin."}
-  }
 });
 av();
 
-/* wawasan & minigame: Sinyal Runner (Gerbang Ilmu) */
-var G_GATES=[
-  {q:"Planet terpanas di Tata Surya?",a:"Venus",b:"Merkurius",ok:0,w:"Atmosfer CO₂ Venus yang tebal memerangkap panas hingga 464 °C, lebih panas dari Merkurius."},
-  {q:"Planet dengan hari lebih lama dari tahunnya?",a:"Jupiter",b:"Venus",ok:1,w:"Venus berotasi sangat lambat (243 hari Bumi) dibanding revolusinya (225 hari Bumi)."},
-  {q:"Gunung tertinggi di Tata Surya ada di?",a:"Mars",b:"Bumi",ok:0,w:"Olympus Mons di Mars menjulang ~21,9 km, sekitar 2,5 kali lebih tinggi dari Gunung Everest."},
-  {q:"Planet yang berotasi miring ~98°?",a:"Uranus",b:"Neptunus",ok:0,w:"Uranus tampak menggelinding di orbitnya karena kemiringan sumbu rotasinya mencapai 98°."},
-  {q:"Planet yang bisa mengapung di air raksasa?",a:"Jupiter",b:"Saturnus",ok:1,w:"Rapat massa Saturnus hanya ~0,69 g/cm³, lebih ringan daripada air (1 g/cm³)."},
-  {q:"Cahaya Matahari ke Bumi butuh waktu?",a:"8 menit 20 dtk",b:"1 jam",ok:0,w:"Jarak Bumi–Matahari 1 AU (~149,6 juta km) ditempuh cahaya dalam sekitar 8 menit 20 detik."},
-  {q:"Planet dengan badai Bintik Merah Besar?",a:"Jupiter",b:"Saturnus",ok:0,w:"Bintik Merah Besar adalah badai antisiklon raksasa di Jupiter yang aktif lebih dari 150 tahun."},
-  {q:"Planet dengan angin terkencang (>2.000 km/j)?",a:"Uranus",b:"Neptunus",ok:1,w:"Neptunus memiliki angin supersonik tercepat di Tata Surya, menembus 2.000 km/jam."},
-  {q:"Sabuk Asteroid utama berada di antara?",a:"Mars & Jupiter",b:"Bumi & Mars",ok:0,w:"Sabuk Asteroid terletak di antara orbit Mars dan Jupiter, sekitar 2,2–3,2 AU dari Matahari."},
-  {q:"Planet dengan satu hari tercepat (<10 jam)?",a:"Jupiter",b:"Merkurius",ok:0,w:"Meski terbesar, Jupiter berotasi paling cepat: satu harinya hanya sekitar 9 jam 55 menit."},
-  {q:"Planet yang berputar mundur (retrograde)?",a:"Mars",b:"Venus",ok:1,w:"Venus berotasi berlawanan arah dibanding kebanyakan planet, sehingga Matahari terbit dari barat."},
-  {q:"Planet dengan jumlah bulan terbanyak saat ini?",a:"Saturnus",b:"Uranus",ok:0,w:"Saturnus memiliki 274 bulan terkonfirmasi, terbanyak di Tata Surya."},
-  {q:"Suhu ekstrem −180 °C hingga 430 °C terjadi di?",a:"Merkurius",b:"Mars",ok:0,w:"Karena hampir tak punya atmosfer, panas siang di Merkurius langsung lepas saat malam tiba."},
-  {q:"Satu musim di planet ini berlangsung ~21 tahun?",a:"Uranus",b:"Jupiter",ok:0,w:"Karena kemiringan 98° dan periode orbit 84 tahun, tiap musim di Uranus berlangsung ~21 tahun."}
-];
-function gInsight(title,text){
-  var el=$("gins");if(!el)return;
-  if(!title){el.hidden=true;el.innerHTML="";return}
-  el.hidden=false;
-  el.innerHTML="<b>"+esc(title)+"</b><span>"+esc(text)+"</span>";
-}
-var gc=$("gc"),gx=gc.getContext("2d"),GW=600,GH=420,G=null,grun=false,gl=0,gk={l:0,r:0},gcol="#ffb454";
-function gsize(){var w=Math.max(260,Math.min($("gcv").clientWidth,720)),d=Math.min(devicePixelRatio||1,2);GW=w;GH=innerWidth<700?400:440;gc.width=w*d;gc.height=GH*d;gc.style.width=w+"px";gc.style.height=GH+"px";gx.setTransform(d,0,0,d,0,0)}
-function gnew(){var s=[];for(var i=0;i<80;i++)s.push({x:Math.random()*GW,y:Math.random()*GH,v:.4+Math.random()*1.6});G={x:GW/2,tx:GW/2,o:[],sp:30,f:0,lv:3,inv:0,orb:0,sc:0,bon:0,s:s,gt:420,gate:null,fl:0,flc:"#5ce0a0",msg:"",mt:0,gi:0,pool:shuf(G_GATES)}}
-function govset(h){var o=$("gov");o.innerHTML=h;o.hidden=!h}
-function gready(){gsize();gstats();glRender();gInsight("","");if(gsel==="orbit"){lkReady();return}if(gsel==="detektif"){dkReady();return}gnew();gdraw();govset('<h3>Sinyal Runner</h3><p>Hindari asteroid, kumpulkan sinyal emas, dan arahkan wahana melewati <b>Gerbang Ilmu</b> yang benar untuk bonus skor &amp; perisai! Rekor: '+PD.m.b+' · Terlama: '+PD.m.t+' dtk.</p><button class="btn" id="gs">Mulai</button>');$("gs").onclick=gstart}
-function gstart(){gnew();govset("");gInsight("Misi Dimulai","Kumpulkan sinyal dan bersiaplah menjawab Gerbang Ilmu yang muncul tiap beberapa detik.");grun=true;gl=performance.now();gcol=getComputedStyle(root).getPropertyValue("--ac").trim()||"#ffb454";requestAnimationFrame(gloop)}
-function gloop(now){if(!grun)return;var dt=Math.min((now-gl)/16.67,3);gl=now;gstep(dt);gdraw();if(grun)requestAnimationFrame(gloop)}
-function gscore(){G.sc=G.orb*10+Math.floor(G.f/60)*2+G.bon}
-function gstep(dt){
-  var g=G,df,i,o,dx,dy;g.f+=dt;df=Math.min(1+g.f/60/45,2.6);
-  if(gk.l)g.tx-=8*dt;if(gk.r)g.tx+=8*dt;g.tx=Math.max(18,Math.min(GW-18,g.tx));g.x+=(g.tx-g.x)*Math.min(.25*dt,1);
-  if(g.fl>0)g.fl=Math.max(0,g.fl-.035*dt);
-  if(g.mt>0)g.mt-=dt;
-  if(!g.gate){
-    g.gt-=dt;
-    if(g.gt<=0){
-      var q=g.pool[g.gi%g.pool.length];g.gi++;
-      g.gate={q:q,y:-36,vy:Math.min(2.15,1.45*df)};
-      g.gt=660;
-    }
-  }else{
-    g.gate.y+=g.gate.vy*dt;
-    if(g.gate.y>=GH-58){
-      var side=g.x<GW/2?0:1,ok=side===g.gate.q.ok;
-      if(ok){
-        g.bon+=35;if(g.lv<3)g.lv++;
-        g.fl=1;g.flc="#5ce0a0";g.msg="Tepat! +35 poin";g.mt=110;
-        gInsight("Gerbang Ilmu · Benar!",g.gate.q.w);
-      }else{
-        g.fl=1;g.flc="#ff6b57";g.msg="Kurang tepat";g.mt=110;
-        gInsight("Gerbang Ilmu · Koreksi",g.gate.q.w);
-        if(g.inv<=0){g.lv--;g.inv=65;if(g.lv<=0){g.gate=null;gscore();gend();return}}
-      }
-      g.gate=null;
-    }
-  }
-  g.sp-=dt;
-  if(g.sp<=0&&!g.gate){g.sp=Math.max(12,40/df);var orb=Math.random()<.26,r=orb?9:12+Math.random()*14,j=[];for(i=0;i<9;i++)j.push(.8+Math.random()*.4);g.o.push({x:r+Math.random()*(GW-2*r),y:-30,r:r,vy:(orb?2.2:2.2+Math.random()*1.5)*df,orb:orb,a:Math.random()*6,j:j})}
-  for(i=g.o.length-1;i>=0;i--){
-    o=g.o[i];o.y+=o.vy*dt;o.a+=.02*dt;dx=o.x-g.x;dy=o.y-(GH-46);
-    if(Math.sqrt(dx*dx+dy*dy)<o.r+13){
-      g.o.splice(i,1);
-      if(o.orb)g.orb++;else if(g.inv<=0){g.lv--;g.inv=70;g.fl=1;g.flc="#ff6b57";if(g.lv<=0){gscore();gend();return}}
-      continue;
-    }
-    if(o.y>GH+40)g.o.splice(i,1);
-  }
-  if(g.inv>0)g.inv-=dt;
-  for(i=0;i<g.s.length;i++){var t2=g.s[i];t2.y+=t2.v*df*dt;if(t2.y>GH){t2.y=0;t2.x=Math.random()*GW}}
-  gscore();
-}
-function gdraw(){
-  var g=G,i,o,k;if(!g)return;
-  gx.clearRect(0,0,GW,GH);var bgr=gx.createLinearGradient(0,0,0,GH);bgr.addColorStop(0,"#13131a");bgr.addColorStop(1,"#0b0b0f");gx.fillStyle=bgr;gx.fillRect(0,0,GW,GH);gx.beginPath();gx.arc(GW*.82,GH*.2,GH*.17,0,6.2832);gx.fillStyle="rgba(255,255,255,.035)";gx.fill();gx.strokeStyle="rgba(255,255,255,.07)";gx.lineWidth=1;gx.stroke();gx.fillStyle="rgba(243,239,232,.6)";
-  for(i=0;i<g.s.length;i++)gx.fillRect(g.s[i].x,g.s[i].y,1.4,1.4);
-  if(g.gate){
-    var gt=g.gate,hw=GW/2;
-    gx.save();
-    gx.strokeStyle="rgba(255,255,255,.15)";gx.setLineDash([5,6]);gx.beginPath();gx.moveTo(hw,76);gx.lineTo(hw,GH);gx.stroke();gx.setLineDash([]);
-    [0,1].forEach(function(side){
-      var x0=side*hw+12,w0=hw-24,act=(side===0&&g.x<hw)||(side===1&&g.x>=hw);
-      gx.fillStyle=act?"rgba(255,180,84,.22)":"rgba(255,255,255,.07)";
-      gx.strokeStyle=act?gcol:"rgba(255,255,255,.28)";
-      gx.lineWidth=act?2.5:1.2;
-      gx.beginPath();gx.roundRect?gx.roundRect(x0,gt.y-22,w0,42,10):gx.rect(x0,gt.y-22,w0,42);gx.fill();gx.stroke();
-      gx.fillStyle="#f3efe8";gx.font="600 14px 'Satoshi',system-ui,sans-serif";gx.textAlign="center";
-      gx.fillText(side===0?gt.q.a:gt.q.b,x0+w0/2,gt.y+4);
-    });
-    gx.fillStyle="rgba(11,11,15,.85)";gx.fillRect(10,74,GW-20,34);
-    gx.strokeStyle=gcol;gx.lineWidth=1;gx.strokeRect(10,74,GW-20,34);
-    gx.fillStyle=gcol;gx.font="700 13px 'Satoshi',system-ui,sans-serif";gx.textAlign="center";
-    gx.fillText("GERBANG ILMU: "+gt.q.q,GW/2,96);
-    gx.textAlign="left";gx.restore();
-  }
-  for(i=0;i<g.o.length;i++){
-    o=g.o[i];
-    if(o.orb){gx.fillStyle=gcol;gx.shadowColor=gcol;gx.shadowBlur=14;gx.beginPath();gx.arc(o.x,o.y,o.r,0,6.2832);gx.fill();gx.shadowBlur=0}
-    else{gx.save();gx.translate(o.x,o.y);gx.rotate(o.a);gx.beginPath();for(k=0;k<9;k++){var an=k/9*6.2832;gx[k?"lineTo":"moveTo"](Math.cos(an)*o.r*o.j[k],Math.sin(an)*o.r*o.j[k])}gx.closePath();gx.fillStyle="#5e564f";gx.fill();gx.strokeStyle="#a79e92";gx.lineWidth=1.5;gx.stroke();gx.restore()}
-  }
-  if(g.inv<=0||Math.floor(g.inv/5)%2===0){
-    gx.save();gx.translate(g.x,GH-46);gx.fillStyle="#d6e6ff";gx.beginPath();gx.moveTo(0,-18);gx.lineTo(12,14);gx.lineTo(0,8);gx.lineTo(-12,14);gx.closePath();gx.fill();
-    gx.fillStyle=gcol;gx.beginPath();gx.moveTo(-5,12);gx.lineTo(0,22+Math.random()*6);gx.lineTo(5,12);gx.closePath();gx.fill();gx.restore();
-  }
-  if(g.fl>0){gx.fillStyle=g.flc==="5ce0a0"||g.flc==="#5ce0a0"?"rgba(92,224,160,"+(g.fl*.16)+")":"rgba(255,107,87,"+(g.fl*.16)+")";gx.fillRect(0,0,GW,GH)}
-  gx.font="600 15px 'Satoshi',system-ui,sans-serif";gx.fillStyle="#f3efe8";gx.textAlign="left";
-  gx.fillText("Skor "+g.sc,14,26);gx.fillText(Math.floor(g.f/60)+" detik",14,46);gx.fillText("Rekor bertahan "+Math.max(PD.m.t,Math.floor(g.f/60))+" dtk",14,66);
-  if(g.mt>0&&g.msg){gx.textAlign="center";gx.fillStyle=g.flc;gx.font="700 16px 'Satoshi',system-ui,sans-serif";gx.fillText(g.msg,GW/2,GH-82);gx.textAlign="left"}
-  for(i=0;i<3;i++){gx.beginPath();gx.arc(GW-20-i*20,22,6,0,6.2832);if(i<g.lv){gx.fillStyle=gcol;gx.fill()}else{gx.strokeStyle="rgba(243,239,232,.4)";gx.lineWidth=1.5;gx.stroke()}}
-}
-function gend(){
-  grun=false;
-  var pts=G.sc,nb=pts>PD.m.b,sec=Math.floor(G.f/60),pp=P[(Math.random()*P.length)|0],fact=pp.f[(Math.random()*pp.f.length)|0];
-  var oldT=PD.m.t;PD.m.n++;PD.m.o+=G.orb;PD.m.t=Math.max(PD.m.t,sec);if(nb)PD.m.b=pts;psave();
-  gdraw();
-  govset('<h3>Wahana rusak</h3><p>Skor '+pts+(nb?" (rekor baru!)":"")+'. Bertahan '+sec+' detik'+(sec>oldT?' (rekor waktu baru!)':' (rekor '+oldT+' dtk)')+', '+G.orb+' sinyal terkumpul.</p><p class="note">Wawasan: '+fact+'</p><button class="btn" id="gs">Main lagi</button>');
-  $("gs").onclick=gstart;
-  badges();
-  gstats();glDraw();
-}
-function gpt(e){if(!G)return;var r=gc.getBoundingClientRect();G.tx=(e.clientX-r.left)*(GW/r.width)}
-gc.addEventListener("pointermove",function(e){if(gsel==="runner")gpt(e)});gc.addEventListener("pointerdown",function(e){if(gsel==="orbit")lkTap();else if(gsel==="runner")gpt(e)});
-addEventListener("keydown",function(e){if(cp!=="game")return;var k=e.key;if(gsel==="detektif")return;if(gsel==="orbit"){if(lkRun&&(k===" "||k==="Enter")){lkTap();e.preventDefault()}return}if(k==="ArrowLeft"||k==="a"||k==="A"){gk.l=1;e.preventDefault()}if(k==="ArrowRight"||k==="d"||k==="D"){gk.r=1;e.preventDefault()}});
-addEventListener("keyup",function(e){var k=e.key;if(k==="ArrowLeft"||k==="a"||k==="A")gk.l=0;if(k==="ArrowRight"||k==="d"||k==="D")gk.r=0});
-
-/* lab: umur, bulan, misi harian */
+/* Progres harian lintas halaman */
 function visitedToday(){
   return P.filter((p,i)=>PD.dq.planets&(1<<i)).length;
 }
@@ -1226,159 +1153,9 @@ function dq(){
     q.done=1;psave();xp(40,"Misi harian selesai");
   }
 }
-// Keep the calculator's ISO value separate from the Indonesian date field.
-(function birthCalendar(){
-  const field=$("birth-text"),open=$("birth-open"),dialog=$("calendar"),grid=$("cal-grid");
-  const title=$("cal-title"),next=dialog.querySelector('[data-nav="1"]');
-  const months=Array.from({length:12},(_,m)=>new Date(2000,m,1).toLocaleString("id-ID",{month:"long"}));
-  const pad=n=>String(n).padStart(2,"0");
-  let year,month,mode;
-  function commit(value,message=""){
-    $("bd").value=value;
-    $("birth-error").textContent=message;
-    field.setAttribute("aria-invalid",String(!!message));
-    ageShow();
-  }
-  function validate(){
-    if(!field.value)return commit("");
-    const match=field.value.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
-    if(match){
-      const [,d,m,y]=match.map(Number),date=new Date(y,m-1,d);
-      if(y>=1000&&date.getDate()===d&&date.getMonth()===m-1){
-        const iso=y+"-"+pad(m)+"-"+pad(d);
-        if(iso>today())return commit("","Tanggal lahir tidak boleh melewati hari ini.");
-        field.value=pad(d)+"/"+pad(m)+"/"+y;
-        return commit(iso);
-      }
-    }
-    commit("","Gunakan tanggal yang valid, misalnya 17/08/2005.");
-  }
-  field.oninput=function(){
-    if(/^\d{8}$/.test(field.value))field.value=field.value.replace(/^(..)(..)(....)$/,"$1/$2/$3");
-    if(field.value.length===10)validate();else commit("");
-  };
-  field.onblur=validate;
-  field.onkeydown=e=>{if(e.key==="Enter")validate();if(e.key==="ArrowDown"){e.preventDefault();open.click()}};
-  function select(iso){
-    field.value=iso?iso.split("-").reverse().join("/"):"";
-    commit(iso);dialog.close();
-  }
-  function layout(){
-    const rect=open.closest(".birth-field").getBoundingClientRect(),gap=8;
-    const x=Math.min(innerWidth-dialog.offsetWidth-gap,rect.right-dialog.offsetWidth);
-    const below=rect.bottom+gap;
-    const y=below+dialog.offsetHeight<=innerHeight-gap?below:Math.max(gap,rect.top-dialog.offsetHeight-gap);
-    dialog.style.left=Math.max(gap,x)+"px";dialog.style.top=y+"px";
-  }
-  function render(){
-    const now=new Date(),last=now.getFullYear(),start=Math.floor(year/12)*12;
-    grid.className="cal-"+mode;
-    const prev=dialog.querySelector('[data-nav="-1"]');
-    const current=year===last;
-    next.disabled=mode==="years"?start+12>last:current&&(mode==="months"||month>=now.getMonth());
-    prev.disabled=mode==="years"?start<=1000:year<=1000&&(mode==="months"||month===0);
-    function cell(value,label,selected,disabled,aria,nowDate=false){
-      return `<button data-value="${value}" aria-label="${aria}" aria-pressed="${selected}" ${disabled?"disabled":""} ${nowDate?'aria-current="date"':""}>${label}</button>`;
-    }
-    if(mode==="days"){
-      title.textContent=months[month]+" "+year;
-      title.setAttribute("aria-label","Pilih bulan atau tahun, "+title.textContent);
-      const offset=(new Date(year,month,1).getDay()+6)%7;
-      let html=["Sen","Sel","Rab","Kam","Jum","Sab","Min"].map(d=>"<small>"+d+"</small>").join("")+"<i></i>".repeat(offset);
-      for(let d=1;d<=new Date(year,month+1,0).getDate();d++){
-        const iso=year+"-"+pad(month+1)+"-"+pad(d);
-        html+=cell(iso,d,iso===$("bd").value,iso>today(),d+" "+months[month]+" "+year,iso===today());
-      }
-      grid.innerHTML=html;
-    }else if(mode==="years"){
-      title.textContent=start+" – "+(start+11);
-      title.setAttribute("aria-label","Kembali ke tanggal");
-      grid.innerHTML=Array.from({length:12},(_,i)=>cell(start+i,start+i,start+i===year,start+i>last||start+i<1000,start+i)).join("");
-    }else{
-      title.textContent=year;
-      title.setAttribute("aria-label","Pilih tahun");
-      grid.innerHTML=months.map((name,i)=>cell(i,name.slice(0,3),i===month,current&&i>now.getMonth(),name)).join("");
-    }
-    layout();
-  }
-  open.onclick=function(){
-    [year,month]=($("bd").value||today()).split("-").map(Number);month--;mode="days";
-    dialog.showModal();open.setAttribute("aria-expanded","true");render();
-    (grid.querySelector('[aria-pressed="true"],[aria-current="date"]')||title).focus({preventScroll:true});
-  };
-  dialog.onclose=()=>open.setAttribute("aria-expanded","false");
-  dialog.onclick=function(e){
-    if(e.target===dialog){
-      const r=dialog.getBoundingClientRect();
-      if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
-      return;
-    }
-    const b=e.target.closest("button");if(!b)return;
-    if(b.id==="cal-clear")return select("");
-    if(b.id==="cal-today")return select(today());
-    if(b===title)mode=mode==="years"?"days":"years";
-    else if(b.dataset.nav){
-      const dir=Number(b.dataset.nav);
-      if(mode==="days"){
-        const date=new Date(year,month+dir,1);year=date.getFullYear();month=date.getMonth();
-      }else year=Math.min(new Date().getFullYear(),Math.max(1000,year+dir*(mode==="years"?12:1)));
-    }else if(mode==="years"){year=Number(b.dataset.value);mode="months"}
-    else if(mode==="months"){month=Number(b.dataset.value);mode="days"}
-    else return select(b.dataset.value);
-    if(year===new Date().getFullYear())month=Math.min(month,new Date().getMonth());
-    render();
-    if(!b.isConnected||b.disabled)title.focus({preventScroll:true});
-  };
-  grid.onkeydown=function(e){
-    const step=mode==="days"?7:3;
-    const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-step,ArrowDown:step}[e.key];
-    if(!delta)return;
-    e.preventDefault();
-    const buttons=Array.from(grid.querySelectorAll("button"));
-    buttons[buttons.indexOf(e.target)+delta]?.focus();
-  };
-  addEventListener("resize",()=>{if(dialog.open)layout()});
-  addEventListener("hashchange",()=>{if(dialog.open)dialog.close()});
-})();
-function ageShow(){
-  var v=$("bd").value,o=$("bo");
-  if(!v){o.innerHTML="<li><span>Pilih tanggal lahir</span><b>-</b></li>";return}
-  var d=(Date.now()-new Date(v+"T00:00:00"))/864e5;
-  if(!(d>0)){o.innerHTML="<li><span>Tanggal harus di masa lalu</span><b>-</b></li>";return}
-  o.innerHTML=P.map(function(p,i){return"<li><span>"+p.n+"</span><b>"+num(d/365.25/PER[i],1)+" tahun</b></li>"}).join("");
-}
-function moon(){
-  var S=29.530588853,JD=Date.now()/864e5+2440587.5,age=((JD-2451550.1)%S+S)%S,f=age/S,ill=(1-Math.cos(6.28318*f))/2,c=$("moonc").getContext("2d"),R=50,cx=60,cy=60,wax=f<.5;
-  c.clearRect(0,0,120,120);c.fillStyle="#2a2a30";c.beginPath();c.arc(cx,cy,R,0,6.2832);c.fill();
-  c.save();c.beginPath();c.arc(cx,cy,R,0,6.2832);c.clip();
-  c.fillStyle="#efe7d4";c.fillRect(wax?cx:cx-R,cy-R,R,2*R);
-  c.fillStyle=ill<.5?"#2a2a30":"#efe7d4";c.beginPath();c.ellipse(cx,cy,R*Math.abs(1-2*ill),R,0,0,6.2832);c.fill();c.restore();
-  var nm=f<.03||f>.97?"Bulan Baru":f<.22?"Sabit Awal":f<.28?"Kuartal Pertama":f<.47?"Cembung Awal":f<.53?"Purnama":f<.72?"Cembung Akhir":f<.78?"Kuartal Akhir":"Sabit Akhir";
-  function dt(x){return new Date(Date.now()+x*864e5).toLocaleDateString("id-ID",{day:"numeric",month:"long"})}
-  $("mt").innerHTML="<b style='font-family:var(--serif);font-size:1.4rem;font-weight:600'>"+nm+"</b><p class='note' style='margin:.3rem 0 0'>Iluminasi sekitar "+Math.round(ill*100)+"%. Umur Bulan "+num(age,1)+" hari.<br>Bulan baru berikutnya sekitar "+dt(S-age)+", purnama sekitar "+dt(((S/2-age)+S)%S)+". Perkiraan dari rata-rata bulan sinodis; tampilan disederhanakan.</p>";
-}
-function dmRender(){
-  dq();
-  var q=PD.dq,targets=[["Selesaikan satu putaran kuis",q.rounds,1,"kuis"],["Jawab lima soal kuis dengan benar",q.correct,5,"kuis"],["Jelajahi tiga planet berbeda di Orbit",visitedToday(),3,"orbit"]];
-  $("dm").innerHTML='<p>'+(q.done?"Bonus 40 XP sudah diterima. Kembali besok.":"Selesaikan ketiganya untuk bonus 40 XP. Direset setiap hari.")+'</p>'+
-    targets.map(([name,n,max,page])=>`<a href="#${page}">${n>=max?"✓":"○"} ${name}<b>${Math.min(n,max)}/${max}</b></a>`).join("");
-}
-function gravityLab(){
-  rangeFill($("mass"));
-  var mass=+$("mass").value;
-  $("mass-label").textContent=mass+" kg";
-  $("weights").innerHTML=P.map(p=>`<div><strong>${planetIcon(p)}${p.n}</strong>
-    <span>Gravitasi <b>${num(p.g,2)} g</b></span><span>Berat <b>${num(mass*9.81*p.g,1)} N</b></span>
-    <span>Lompatan <b>${num(50/p.g,1)} cm</b></span></div>`).join("");
-}
-function labShow(){
-
-  $("mass").oninput=gravityLab;gravityLab();ageShow();moon();dmRender();
-}
-
-
 /* banding planet 3D */
-var CMP3=(function(){
+var CMP3=null;
+function initComparison3D(){
   var cv=$("cmpgl"),box=$("cmp3"),ren;
   if(!cv||!box||!window.THREE){if(box)box.classList.add("no3d");return null}
   try{ren=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true})}catch(e){box.classList.add("no3d");return null}
@@ -1415,13 +1192,15 @@ var CMP3=(function(){
     const w=cv.clientWidth,h=cv.clientHeight;
     if(!w||!h)return;
     // Orthographic projection keeps both diameters on one scale.
-    const ppu=Math.min(w*.22,h*.45);
+    const lane=$("cmptags").firstElementChild?.offsetWidth;
+    if(!lane)return;
+    const ppu=Math.min(lane,h)*.46;
     if(w!==lw||h!==lh){
       lw=w;lh=h;ren.setSize(w,h,false);
       cam.right=w/(2*ppu);cam.left=-cam.right;
       cam.top=h/(2*ppu);cam.bottom=-cam.top;
       cam.updateProjectionMatrix();
-      A.tx=A.piv.position.x=-w*.265/ppu;
+      A.tx=A.piv.position.x=-(w-lane)/2/ppu;
       B.tx=B.piv.position.x=-A.tx;
     }
     A.sc+=(A.tsc-A.sc)*(reduce?1:.14);B.sc+=(B.tsc-B.sc)*(reduce?1:.14);
@@ -1434,25 +1213,26 @@ var CMP3=(function(){
     ret($("cmpretb"),w/2+B.tx*ppu,B.sc*ppu,P[curB].ac);
   }
   requestAnimationFrame(loop);
-  return{set:set};
-})();
+  return{set,ren,clear(){A.set(-1);B.set(-1)}};
+}
 
-var cmpScale="real",cmpTab="fisik";
+var cmpScale="equal",cmpTab="ringkas";
 function dn(i){return +P[i].d.replace(/[^0-9]/g,"")}
 function comparisonRadii(a,b,scale){
   const max=Math.max(dn(a),dn(b));
-  const radii=scale==="equal"?[.77,.77]:[dn(a)/max,dn(b)/max];
+  const radii=scale==="equal"?[1,1]:[dn(a)/max,dn(b)/max];
   const extent=Math.max(radii[0]*(P[a].ring?2.28:1),radii[1]*(P[b].ring?2.28:1));
   return radii.map(r=>r/Math.max(1,extent));
 }
 function fitComparison(){
   if(cp!=="banding")return;
   const page=document.querySelector(".cmp-pg"),panel=page.querySelector(".cmp-panel");
-  page.style.paddingTop=Math.ceil($("pill").getBoundingClientRect().bottom+12)+"px";
+  const gap=innerHeight<700?10:Math.min(36,Math.max(22,innerHeight*.038));
+  page.style.paddingTop=Math.ceil($("pill").getBoundingClientRect().bottom+gap)+"px";
   panel.style.zoom=1;
   const available=page.clientHeight-parseFloat(page.style.paddingTop)-parseFloat(getComputedStyle(page).paddingBottom);
   const stacked=matchMedia("(max-width: 760px) and (orientation: portrait)").matches;
-  const room=stacked?available-page.querySelector(".cmp-view").offsetHeight-12:available;
+  const room=available-page.querySelector(".cmp-bar").offsetHeight-(stacked?Math.min(innerWidth*.56,innerHeight*.245):0)-16;
   if(panel.offsetHeight>room)panel.style.zoom=Math.max(.35,(room-4)/panel.offsetHeight);
 }
 addEventListener("resize",fitComparison);
@@ -1544,6 +1324,9 @@ function initComparison(){
   }
 }
 function cmpCard(){
+  $("cmp-summary").hidden=cmpTab!=="ringkas";
+  $("cmpcard").hidden=cmpTab==="ringkas";
+  if(cmpTab==="ringkas"){fitComparison();return}
   var a=+$("ca").value,b=+$("cb").value,A=P[a],B=P[b],da=dn(a),db=dn(b);
   function row(lbl,va,vb,na,nb){
     var mx=Math.max(na,nb,1e-6),wa=Math.max(4,Math.round(na/mx*100)),wb2=Math.max(4,Math.round(nb/mx*100));
@@ -1594,7 +1377,7 @@ function cmpRender(){
   $("cdb").innerHTML=planetIcon(B);
   $("cmptitle").innerHTML='<span style="color:var(--tx)">'+A.n+'</span><span class="cmp-vs">vs</span><span style="color:var(--ac)">'+B.n+'</span>';
   var big=da>=db?A:B,sm=da>=db?B:A,r=Math.max(da,db)/Math.min(da,db);
-  $("cmplead").textContent=a===b?"Pilih dua planet berbeda untuk membandingkan ukuran, gravitasi, dan orbitnya.":big.n+" berdiameter "+num(r,1)+"× lebih lebar dari "+sm.n+", dengan volume sekitar "+Math.round(Math.pow(r,3)).toLocaleString("id-ID")+"× lebih besar.";
+  $("cmplead").textContent=a===b?"Pilih dua planet berbeda untuk membandingkan ukuran, gravitasi, dan orbitnya.":"Diameter "+big.n+" sekitar "+num(r,1)+"× diameter "+sm.n+". Volumenya sekitar "+Math.round(Math.pow(r,3)).toLocaleString("id-ID")+"× volume "+sm.n+".";
   var gr=Math.max(A.g,B.g)/Math.min(A.g,B.g),yr=Math.max(PER[a],PER[b])/Math.min(PER[a],PER[b]),dkm=Math.abs(A.au-B.au)*149.6;
   $("cmpstats").innerHTML=
     "<div><dd>"+num(r,1)+"×</dd><dt>Rasio diameter</dt></div>"+
@@ -1607,17 +1390,16 @@ function cmpRender(){
     const size=sizes[i]*(p.ring?1.5:1);
     return `<div class="cb2" style="--ratio:${size}">${planetIcon(p)}</div>`;
   }).join("");
-  if(CMP3)CMP3.set(a,b,cmpScale);
+  if(CMP3&&wants3D("banding"))CMP3.set(a,b,cmpScale);
   cmpCard();
 }
 
 /* papan peringkat */
-var lbMode="lokal",lbKey="x";
-function lbRowsLocal(){return PF.l.map(function(a){var d=a.id===PF.a?PD:norm((function(){try{return JSON.parse(localStorage.getItem("sinyal-d-"+a.id))}catch(e){return null}})());return{n:a.n,x:d.x,s:d.m.b,t:d.m.t,o:d.m2.b,c:d.m2.c,d:d.m3.b,dw:d.m3.w,me:a.id===PF.a}})}
-function lbHtml(rows,key){
-  key=key||lbKey;
-  rows.sort(function(a,b){return(+b[key]||0)-(+a[key]||0)});
-  return'<div class="ph">'+rows.slice(0,20).map(function(r,i){var v=(+r[key]||0)+(key==="x"?" XP":key==="t"?" dtk":key==="c"?"x combo":key==="dw"?" fakta":"");return'<div class="gi'+(r.me?" me":"")+'"><div><b>'+(i+1)+". "+esc(r.n||"?")+(r.me?" (kamu)":"")+"</b></div><b>"+v+"</b></div>"}).join("")+"</div>";
+var lbMode="lokal";
+function lbRowsLocal(){return PF.l.map(function(a){var d=a.id===PF.a?PD:norm((function(){try{return JSON.parse(localStorage.getItem("sinyal-d-"+a.id))}catch(e){return null}})());return{n:a.n,x:d.x,me:a.id===PF.a}})}
+function lbHtml(rows){
+  rows.sort((a,b)=>b.x-a.x);
+  return '<div class="ph">'+rows.slice(0,20).map(function(r,i){var v=r.x+" XP";return'<div class="gi'+(r.me?" me":"")+'"><div><b>'+(i+1)+". "+esc(r.n||"?")+(r.me?" (kamu)":"")+"</b></div><b>"+v+"</b></div>"}).join("")+"</div>";
 }
 async function lbOnline(){
   var el=$("lbv"),db=null,user=null;
@@ -1626,21 +1408,20 @@ async function lbOnline(){
   var uid=await user.id();
   el.innerHTML='<div class="nv" style="margin-top:0"><button class="btn" id="lbs">Kirim skor saya</button></div><p class="note" id="lbm" role="status"></p><div id="lbl"></div>';
   async function load(){
-    try{var q=await db.collection("lb").orderBy(lbKey,"desc").limit(20).get();
-      var rows=q.docs.map(function(d){var x=d.data()||{};return{n:String(x.n||"?").slice(0,20),x:+x.x||0,s:+x.s||0,t:+x.t||0,o:+x.o||0,c:+x.c||0,me:d.id===uid}});
+    try{var q=await db.collection("lb").orderBy("x","desc").limit(20).get();
+      var rows=q.docs.map(function(d){var x=d.data()||{};return{n:String(x.n||"?").slice(0,20),x:+x.x||0,me:d.id===uid}});
       $("lbl").innerHTML=rows.length?lbHtml(rows):'<p class="note">Belum ada skor. Jadilah yang pertama.</p>';
     }catch(e){$("lbl").innerHTML='<p class="note">Gagal memuat papan online.</p>'}
   }
   $("lbs").onclick=async function(){
     var a=pact();
-    try{await db.collection("lb").doc(uid).set({n:a.id==="guest"?"Tamu":a.n,x:PD.x,s:PD.m.b,t:PD.m.t,o:PD.m2.b,c:PD.m2.c,at:Date.now()});$("lbm").textContent="Skor terkirim.";load()}
+    try{await db.collection("lb").doc(uid).set({n:a.id==="guest"?"Tamu":a.n,x:PD.x,at:Date.now()});$("lbm").textContent="Skor terkirim.";load()}
     catch(e){$("lbm").textContent=e&&e.code==="not_granted"?"Kamu belum punya izin menulis di papan ini (butuh peran Contributor).":"Gagal mengirim skor."}
   };
   load();
 }
 function lbDraw(){if(lbMode==="lokal")$("lbv").innerHTML=lbHtml(lbRowsLocal());else lbOnline()}
 $("lbt").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;lbMode=b.dataset.v;[].forEach.call($("lbt").children,function(x){x.setAttribute("aria-selected",x===b)});lbDraw()});
-$("lbk").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;lbKey=b.dataset.k;[].forEach.call($("lbk").children,function(x){x.setAttribute("aria-selected",x===b)});lbDraw()});
 
 /* menu lainnya (sidebar kanan) */
 function rsOpen(){
@@ -1652,6 +1433,21 @@ function rsOpen(){
 document.addEventListener("click",function(e){if(!e.target.closest("#rside,#mb,#bg"))navClose()});
 
 /* layar selamat datang */
+const reloading=performance.getEntriesByType("navigation")[0]?.type==="reload";
+const authReturn=new URLSearchParams(location.search);
+const fromGoogle=authReturn.has("code")||authReturn.has("error");
+const replayIntro=reloading && history.state?.replayIntro===true;
+if(replayIntro)history.replaceState({...history.state,replayIntro:false},"");
+let showIntro=replayIntro || (!reloading && !location.hash && !fromGoogle);
+try{
+  // Older installations may already have a session but no welcome preference.
+  // Only the Supabase client decides whether the session is actually valid.
+  if(!replayIntro && (localStorage.getItem("nx-intro-seen") || pact().auth ||
+      Object.keys(localStorage).some(key=>/^sb-[\w-]+-auth-token$/.test(key))))showIntro=false;
+  if(showIntro || fromGoogle)localStorage.setItem("nx-intro-seen","1");
+}catch{}
+if(showIntro)$("ws").hidden=false;
+else $("ws").remove();
 var holdLd=!!$("ws"),wsc=$("wsc"),wcx=wsc?wsc.getContext("2d"):null,wW=0,wH=0,wwarp=0,wwt=0,wt=0,wrun=false,wskip=false,wdone=false,wfast=false;
 if(holdLd)document.body.classList.add("nxi");
 function tm(ms){return wfast?1:ms}
@@ -1692,7 +1488,7 @@ function quickAccount(nm){if(onlineUser)return;
   if(ex){pswitch(ex.id);return}
   var g=JSON.parse(JSON.stringify(PD)),id="u"+Date.now().toString(36);
   PF.l.push({id:id,n:nm,c:COLS[PF.l.length%COLS.length]});PF.a=id;pload();
-  if(g.l.length||g.q.n||g.g.t||g.k.n||g.x)PD=g;
+  if(g.l.length||g.q.n||g.k.n||g.x)PD=g;
   done=PD.l;psave();av();lprog();lshow();
 }
 function wAuthUI(){var u=authUser();if(!$("wsg"))return;$("wsg").textContent=u?"Halo, "+u.name:"Masuk";$("wgreet").textContent=u?"Masuk sebagai "+u.email:"atau lanjut sebagai tamu"}
@@ -1761,7 +1557,7 @@ function wfin(){
   WA($("wsc"),[{transform:"scale(1)"},{transform:"scale(1.4)"}],{duration:d,easing:"cubic-bezier(.5,0,.2,1)"});
   ws.animate([{opacity:1},{opacity:0}],{duration:d,easing:"cubic-bezier(.5,0,.2,1)",fill:"forwards"}).finished.then(function(){
     wrun=false;ws.remove();removeEventListener("resize",wsz);
-    document.body.style.overflow="";[].forEach.call(document.querySelectorAll("header,main,.pick,.hint,.zc"),function(e){e.inert=false});
+    document.body.style.overflow="";[].forEach.call(document.querySelectorAll("header,main,.pick,.hint"),function(e){e.inert=false});
   });
   holdLd=false;document.body.classList.remove("ld");wb=1;
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
@@ -1780,7 +1576,7 @@ async function nxIntro(){
   try{
     wfast=reduce||!!(SET&&SET.lite);
     document.body.style.overflow="hidden";
-    [].forEach.call(document.querySelectorAll("header,main,.pick,.hint,.zc"),function(e){e.inert=true});
+    [].forEach.call(document.querySelectorAll("header,main,.pick,.hint"),function(e){e.inert=true});
     wsz();addEventListener("resize",wsz);wrun=true;requestAnimationFrame(wloop);
     var wOrb=[
       {tag:"Planet 01 \u2022 0,39 SA",name:"Merkurius",desc:"Lintasan terdalam dan tercepat, menyelesaikan satu orbit hanya dalam 88 hari Bumi.",vel:"47,4 km/s",per:"88 hari"},
@@ -1854,29 +1650,28 @@ async function nxIntro(){
   }catch(e){wfin()}
 }
 
-/* animasi ui zoom dan transisi halaman */
-function fitUI(){
-  if(cp!=="beranda")return;
-  var sr=$("stage").getBoundingClientRect(),W2=innerWidth,H2=innerHeight,fs=parseFloat(getComputedStyle(root).fontSize)||16,bot=H2-5.6*fs-6;
-  [[document.querySelector(".l"),0],[document.querySelector(".r"),1]].forEach(function(x){
-    var el=x[0],nl=sr.left+el.offsetLeft,nt=sr.top+el.offsetTop,w=el.offsetWidth,h=el.offsetHeight;
-    var dx=x[1]?(W2-.05*W2-3*fs)-(nl+w):.03*W2-nl,dy=bot-(nt+h);
-    el.style.setProperty("--tx",Math.round(dx)+"px");el.style.setProperty("--ty",Math.round(dy)+"px");
-  });
+/* transisi halaman */
+let pageAnimations=[];
+const motionQuery=matchMedia("(prefers-reduced-motion: reduce)");
+function stopTransition(){
+  for(const animation of pageAnimations)animation.cancel();
+  pageAnimations=[];
 }
-addEventListener("resize",function(){if(document.body.classList.contains("zm"))fitUI()});
-if(window.ResizeObserver){var ro=new ResizeObserver(function(){if(document.body.classList.contains("zm"))fitUI()});[].forEach.call(document.querySelectorAll(".l,.r"),function(e){ro.observe(e)})}
-var ORD=["beranda","belajar","orbit","banding","game","peringkat","misi","sejarah","materi-sejarah","kuis","komando","lab","tentang","profil","setting"];
-function trans(a,b){
-  if(!a||a===b||reduce||document.body.classList.contains("lite"))return;
-  var el=document.querySelector('[data-page="'+b+'"]'),d=ORD.indexOf(b)>=ORD.indexOf(a)?1:-1,w=$("wp"),items=[];
-  if(w){w.style.transformOrigin=d>0?"left":"right";w.classList.remove("go");void w.offsetWidth;w.classList.add("go")}
-  wb=.25;
-  if(!el||!el.animate)return;
-  if(b==="beranda"){items=[".kicker","#nm","#ds",".cta",".stats",".tabs","#card","#pl",".pick"].map(function(q){return document.querySelector(q)}).filter(Boolean)}
-  else if(b==="banding"){items=[".cmp-bar","#cmp3",".cmp-panel .kicker","#cmptitle","#cmplead","#cmpstats","#cmptabs","#cmpcard"].map(function(q){return document.querySelector(q)}).filter(Boolean)}
-  else[].forEach.call(el.children,function(c){if(/\b(ab|pfg|ph|gl2|bds|tl|gsel|garena)\b/.test(c.className)&&c.children.length>1)[].push.apply(items,c.children);else items.push(c)});
-  items.slice(0,24).forEach(function(x,i){x.animate([{opacity:0,translate:"0 16px",scale:".985"},{opacity:1,translate:"0 0",scale:"1"}],{duration:560,delay:i*55,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards"})});
+function transitionPage(page,entering){
+  const timing={duration:entering?220:130,easing:entering?"cubic-bezier(.2,.75,.25,1)":"ease-in",fill:"both"};
+  const start=entering?{opacity:0,translate:"0 12px"}:getComputedStyle(page);
+  const opacity=[start.opacity,entering?1:0];
+  const translate=[start.translate,entering?"0 0":"0 -8px"];
+  // Start an interrupted exit at the currently visible position.
+  stopTransition();
+  const main=page.animate({opacity,translate},timing);
+  pageAnimations.push(main);
+  // The home camera already follows the translated planet container.
+  const canvas=$("gl");
+  if(canvas&&(page.id==="stage"||page.id==="planet-focus")){
+    pageAnimations.push(canvas.animate({opacity},timing));
+  }
+  return main;
 }
 
 /* navbar kapsul & sidebar kanan */
@@ -1905,11 +1700,11 @@ $("rside").innerHTML=
     '<a href="#misi" data-p="misi"><span>Misi</span><small>Target XP</small></a><a href="#sejarah" data-p="sejarah"><span>Sejarah</span><small>Arsip</small></a>'+
     '<a href="#kuis" data-p="kuis"><span>Kuis</span><small>Uji ilmu</small></a>'+
     '<a href="#komando" data-p="komando"><span>Komando</span><small>Simulasi</small></a>'+
-    '<a href="#lab" data-p="lab"><span>Lab</span><small>Kalkulator</small></a>'+
+    '<a href="#lab" data-p="lab"><span>Lab</span><small>Riset & eksperimen</small></a>'+
     '<a href="#tentang" data-p="tentang"><span>Tentang</span><small>Riset</small></a>'+
   '</div>'+
   '<div class="rs-sec"><span class="rs-lbl">Akun &amp; Sistem</span>'+
-    '<a href="#profil" data-p="profil"><span>Profil &amp; Progres</span><small>XP</small></a>'+
+    '<a href="#profil" data-p="profil"><span>Akun &amp; Penghargaan</span><small>XP</small></a>'+
     '<a href="#setting" data-p="setting"><span>Pengaturan</span><small>Tema &amp; Data</small></a>'+
   '</div>'+
   '<div class="rs-ft"><div class="rs-sec"><button id="mps">Masuk / Akun</button></div></div>';
@@ -2151,237 +1946,66 @@ document.querySelector('[data-page="misi"]').onclick=function(e){
 
 
 /* halaman pengaturan */
+function syncGraphicChoices(){
+  $("stars").disabled=!!SET.lite;
+  $("setv").querySelectorAll("[data-choice]").forEach(input=>{
+    input.disabled=!!SET.lite||(input.dataset.choice==="density"&&!SET.stars);
+  });
+}
 function settingShow(){
   function toggle(id,key,title,detail){
     return `<label class="set-row"><span><strong>${title}</strong><small>${detail}</small></span>
       <input id="${id}" type="checkbox" role="switch" data-pref="${key}" ${SET[key]?"checked":""}></label>`;
   }
+  function choice(key,title,items){
+    return '<label class="set-row"><strong>'+title+'</strong><select data-choice="'+key+'">'+items.map(([value,name])=>'<option value="'+value+'" '+(String(SET[key])===value?'selected':'')+'>'+name+'</option>').join("")+'</select></label>';
+  }
   $("setv").innerHTML=`
+    <section class="card graphics-settings"><h3>Grafis &amp; Performa</h3>
+      <p>Preferensi disimpan di perangkat ini. Mode otomatis memakai 2D di ponsel dan 3D di tablet serta desktop.</p>
+      ${choice("graphics","Mode grafis",[["auto","Otomatis"],["2d","2D"],["3d","3D"]])}
+      ${choice("quality","Kualitas tekstur 3D",[["auto","Otomatis"],["low","Rendah"],["medium","Sedang"],["high","Tinggi"]])}
+      ${toggle("motion","motion","Kurangi animasi","Hentikan rotasi otomatis dan kurangi transisi.")}
+      ${choice("density","Kepadatan bintang",[["0.5","Rendah"],["1","Sedang"],["1.75","Tinggi"]])}
+      ${toggle("stlite","lite","Hemat daya","Gunakan 2D tanpa bintang dan efek berat.")}
+    </section>
     <section class="card"><h3>Tampilan &amp; Simulasi</h3>
       ${toggle("stars","stars","Partikel bintang latar belakang","Tampilkan bintang saat mode hemat nonaktif.")}
       ${toggle("orbit-names","names","Label nama planet otomatis","Tampilkan nama planet setiap kali Orbit dibuka.")}
-      ${toggle("stlite","lite","Mode hemat","Nonaktifkan planet 3D dan efek berat.")}
+
       ${toggle("sttoast","toast","Notifikasi XP &amp; lencana","Tampilkan pesan saat mendapat penghargaan.")}
-      <div class="set-row"><span><strong>Panduan pembuka</strong><small>Muat ulang halaman untuk melihat pengenalan NEXITA.</small></span><button class="ghost" id="stintro">Lihat panduan</button></div>
+      <div class="set-row"><span><strong>Panduan pembuka</strong><small>Putar ulang pengenalan NEXITA.</small></span><button class="ghost" id="stintro">Lihat panduan</button></div>
     </section>
     <section class="card"><div class="library-heading"><h3>Aksesibilitas</h3><small id="pref-status" role="status">Tersimpan otomatis</small></div>
       <div class="set-row"><span><strong>Ukuran teks</strong><small>Sesuaikan ukuran teks di seluruh halaman.</small></span>
         <div class="seg" id="stsz">${["Normal","Besar","Ekstra"].map((label,i)=>`<button data-sz="${i}" aria-pressed="${SET.sz===i}">${label}</button>`).join("")}</div></div>
       ${toggle("sthc","hc","Kontras tinggi","Pertegas garis panel dan teks sekunder.")}
-      ${toggle("motion","motion","Kurangi gerakan &amp; animasi","Hentikan rotasi otomatis dan kurangi transisi.")}
+
       ${toggle("spacing","spacing","Jarak huruf &amp; baris lebar","Tambahkan ruang saat membaca materi.")}
       <div class="read-preview"><small>Pratinjau keterbacaan</small><p>Saturnus mengorbit Matahari pada jarak rata-rata 9,54 AU dengan periode 29,5 tahun Bumi.</p></div>
     </section>
-    <section class="card"><h3>Data &amp; Progres Lokal</h3>
+    <section class="card"><h3>Data &amp; Progres</h3>
       <div class="set-row"><span><strong>${esc(pact().n)} · Level ${lvl(PD.x)}</strong><small>${PD.x} XP · ${PD.l.length}/6 materi selesai</small></span><a class="ghost" href="#profil">Kelola profil</a></div>
-      <div class="set-row"><span><strong>Cadangkan progres</strong><small>Pulihkan kode melalui halaman Profil.</small></span><button class="ghost" id="backup">Salin kode progres</button></div>
-      <textarea id="backup-code" aria-label="Kode progres" readonly hidden></textarea><span role="status" id="backup-status"></span>
+      <span role="status" id="reset-status"></span>
       <div class="set-row"><span><strong>Reset progres ${onlineUser?"akun online":"lokal"}</strong><small>Hapus XP, lencana, dan riwayat belajar ${onlineUser?"akun ini di semua perangkat":"profil aktif di perangkat ini"}.</small></span><button class="ghost" id="strst">Reset progres</button></div>
     </section>`;
-  $("stars").disabled=!!SET.lite;
+  syncGraphicChoices();
   $("setv").onchange=function(e){
+    const choice=e.target.dataset.choice;
+    if(choice){SET[choice]=choice==="density"?Number(e.target.value):e.target.value;sapply();return}
     var key=e.target.dataset.pref;if(!key)return;
     SET[key]=+e.target.checked;sapply();
   };
   $("stsz").onclick=function(e){var b=e.target.closest("[data-sz]");if(b){SET.sz=+b.dataset.sz;sapply()}};
-  $("stintro").onclick=()=>location.reload();
-  $("backup").onclick=()=>copyProgress($("backup-status"),$("backup-code"));
+  $("stintro").onclick=()=>{
+    history.replaceState({...history.state,replayIntro:true},"");
+    location.reload();
+  };
   $("strst").onclick=function(){
     if(this.dataset.ok!=="1"){this.dataset.ok="1";this.textContent="Klik lagi untuk menghapus";return}
     PD=emp();done=PD.l;li=0;lreadMode=false;psave();av();lshow();resetCommand();
-    settingShow();$("backup-status").textContent="Progres profil ini telah direset.";
+    settingShow();$("reset-status").textContent="Progres profil ini telah direset.";
   };
-}
-
-/* arena: orbit lock, detektif kosmos, pilihan game, leaderboard */
-var TAU=6.283185307,LK=null,lkRun=false,lkT=0,gsel="runner",glMode="lokal",glKey="s",glKeys={runner:[["s","Skor"],["t","Bertahan terlama"]],orbit:[["o","Skor"],["c","Combo"]],detektif:[["d","Skor"],["dw","Wawasan"]]};
-function gstats(){
-  var a=gsel==="runner"?[[PD.m.b,"Skor terbaik"],[PD.m.t+" dtk","Bertahan terlama"],[PD.m.n,"Dimainkan"]]:gsel==="orbit"?[[PD.m2.b,"Skor terbaik"],[PD.m2.c,"Combo terbaik"],[PD.m2.n,"Dimainkan"]]:[[PD.m3.b,"Skor terbaik"],[PD.m3.w,"Wawasan terbuka"],[PD.m3.n,"Dimainkan"]];
-  $("gst").innerHTML=a.map(function(x){return"<div><b>"+x[0]+"</b><span>"+x[1]+"</span></div>"}).join("");
-  $("gbt1").textContent="Terbaik: "+PD.m.b;$("gbt2").textContent="Terbaik: "+PD.m2.b;$("gbt3").textContent="Terbaik: "+PD.m3.b;
-  [].forEach.call($("gsel").children,function(b){b.setAttribute("aria-pressed",b.dataset.g===gsel)});
-}
-function gsetGame(g){grun=false;lkRun=false;gsel=g;glKey=glKeys[g][0][0];gready()}
-$("gsel").addEventListener("click",function(e){var b=e.target.closest(".gc2");if(b&&b.dataset.g!==gsel)gsetGame(b.dataset.g)});
-function glRender(){
-  $("glk").innerHTML=glKeys[gsel].map(function(k){return'<button data-k="'+k[0]+'" aria-selected="'+(k[0]===glKey)+'">'+k[1]+"</button>"}).join("");
-  glDraw();
-}
-function glDraw(){if(glMode==="lokal")$("glv").innerHTML=lbHtml(lbRowsLocal(),glKey);else glOnline()}
-async function glOnline(){
-  var el=$("glv"),db=null,user=null;
-  try{if(window.claude&&claude.use){db=await claude.use("db");user=await claude.use("user")}}catch(e){}
-  if(!db||!user){el.innerHTML='<p class="note">Papan online tidak tersedia di sini. Hanya aktif jika halaman dibuka lewat claude.ai oleh pengguna yang diizinkan.</p>';return}
-  var uid=await user.id();
-  el.innerHTML='<div class="nv" style="margin-top:0"><button class="btn" id="gls">Kirim skor saya</button></div><p class="note" id="glm" role="status"></p><div id="gll"></div>';
-  async function load(){
-    try{var q=await db.collection("lb").orderBy(glKey,"desc").limit(20).get();
-      var rows=q.docs.map(function(d){var x=d.data()||{};return{n:String(x.n||"?").slice(0,20),x:+x.x||0,s:+x.s||0,t:+x.t||0,o:+x.o||0,c:+x.c||0,d:+x.d||0,dw:+x.dw||0,me:d.id===uid}});
-      $("gll").innerHTML=rows.length?lbHtml(rows,glKey):'<p class="note">Belum ada skor.</p>';
-    }catch(e){$("gll").innerHTML='<p class="note">Gagal memuat papan online.</p>'}
-  }
-  $("gls").onclick=async function(){
-    var a=pact();
-    try{await db.collection("lb").doc(uid).set({n:a.id==="guest"?"Tamu":a.n,x:PD.x,s:PD.m.b,t:PD.m.t,o:PD.m2.b,c:PD.m2.c,d:PD.m3.b,dw:PD.m3.w,at:Date.now()});$("glm").textContent="Skor terkirim.";load()}
-    catch(e){$("glm").textContent=e&&e.code==="not_granted"?"Kamu belum punya izin menulis (butuh peran Contributor).":"Gagal mengirim skor."}
-  };
-  load();
-}
-$("glt").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;glMode=b.dataset.v;[].forEach.call($("glt").children,function(x){x.setAttribute("aria-selected",x===b)});glDraw()});
-$("glk").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;glKey=b.dataset.k;[].forEach.call($("glk").children,function(x){x.setAttribute("aria-selected",x===b)});glDraw()});
-
-function lkAng(d){return(((d+Math.PI)%TAU)+TAU)%TAU-Math.PI}
-function lkInR(){return Math.abs(lkAng(LK.a-LK.ta))<=LK.tw}
-function lkAhead(){return LK.a+LK.dir*(1.4+Math.random()*2.4)}
-function lkNew(){LK={a:Math.random()*TAU,dir:1,spd:1.5,tw:.55,ta:0,sc:0,combo:0,best:0,lv:3,hits:0,fl:0,tr:[],pu:[],inr:false,age:0,pi:0,quiz:false};LK.ta=lkAhead()}
-function lkReady(){
-  gcol=getComputedStyle(root).getPropertyValue("--ac").trim()||"#ffb454";LK=null;lkDraw();
-  govset('<h3>Orbit Lock</h3><p>Kunci orbit 8 planet secara berurutan! Ketuk layar atau tekan Spasi tepat saat planet melewati busur target. Tiap 4 kunci berhasil, jawab <b>Tantangan Orbit</b> untuk bonus skor &amp; perisai. Rekor: '+PD.m2.b+' · Combo: '+PD.m2.c+'.</p><button class="btn" id="gs">Mulai</button>');
-  $("gs").onclick=lkStart;
-}
-function lkStart(){lkNew();govset("");gInsight("Orbit · "+P[0].n,P[0].ds);lkRun=true;lkT=performance.now();gcol=getComputedStyle(root).getPropertyValue("--ac").trim()||"#ffb454";requestAnimationFrame(lkLoop)}
-function lkLoop(now){if(!lkRun)return;var dt=Math.min((now-lkT)/1000,.05);lkT=now;lkStep(dt);lkDraw();if(lkRun)requestAnimationFrame(lkLoop)}
-function lkMiss(){LK.combo=0;LK.lv--;LK.fl=1;LK.inr=false;if(LK.lv<=0){lkEnd();return}LK.ta=lkAhead()}
-function lkStep(dt){
-  var g=LK,cx=GW/2,cy=GH/2,R=Math.min(GW,GH)*.33;
-  g.age+=dt;g.a+=g.dir*g.spd*dt;g.fl=Math.max(0,g.fl-dt*2.2);
-  g.tr.push([cx+Math.cos(g.a)*R,cy+Math.sin(g.a)*R]);if(g.tr.length>16)g.tr.shift();
-  g.pu=g.pu.filter(function(p){p.r+=dt*120;p.l-=dt*2.2;return p.l>0});
-  var ir=lkInR();
-  if(g.inr&&!ir){lkMiss();return}
-  g.inr=ir;
-}
-function lkQuizOpen(){
-  lkRun=false;LK.quiz=true;
-  var q=G_GATES[Math.floor(Math.random()*G_GATES.length)];
-  govset('<h3>Tantangan Orbit!</h3><p>'+esc(q.q)+'</p><div class="dk-act"><button class="btn" id="lkq0">'+esc(q.a)+'</button><button class="btn" id="lkq1">'+esc(q.b)+'</button></div><p class="note">Jawab benar untuk +30 skor &amp; +1 perisai.</p>');
-  [0,1].forEach(function(idx){
-    $("lkq"+idx).onclick=function(){
-      var ok=idx===q.ok;
-      if(ok){LK.sc+=30;if(LK.lv<3)LK.lv++;gInsight("Tantangan Orbit · Benar!",q.w)}
-      else{gInsight("Tantangan Orbit · Koreksi",q.w)}
-      LK.quiz=false;govset("");lkRun=true;lkT=performance.now();requestAnimationFrame(lkLoop);
-    };
-  });
-}
-function lkTap(){
-  if(!lkRun||!LK||LK.quiz)return;
-  var g=LK,R=Math.min(GW,GH)*.33;
-  if(lkInR()){
-    g.combo++;g.best=Math.max(g.best,g.combo);g.sc+=10+Math.min(g.combo,10)*2;g.hits++;
-    g.tw=Math.max(.13,g.tw*.94);g.spd=Math.min(4.2,g.spd*1.05);
-    g.pu.push({x:GW/2+Math.cos(g.a)*R,y:GH/2+Math.sin(g.a)*R,r:8,l:1});
-    g.dir*=-1;g.inr=false;g.ta=lkAhead();
-    g.pi=(g.pi+1)%P.length;
-    var np=P[g.pi];
-    gInsight("Orbit · "+np.n+" ("+np.yr+"/putaran)",np.f[g.hits%np.f.length]);
-    if(g.hits%4===0)lkQuizOpen();
-  }else lkMiss();
-}
-function lkDraw(){
-  var g=LK,cx=GW/2,cy=GH/2,R=Math.min(GW,GH)*.33,i,pc=g?P[g.pi].ac:gcol;
-  gx.clearRect(0,0,GW,GH);
-  var bg2=gx.createRadialGradient(cx,cy,10,cx,cy,Math.max(GW,GH)*.7);bg2.addColorStop(0,"#17171f");bg2.addColorStop(1,"#0b0b0f");gx.fillStyle=bg2;gx.fillRect(0,0,GW,GH);
-  gx.lineWidth=1;[.55,.8,1.25].forEach(function(f){gx.beginPath();gx.arc(cx,cy,R*f,0,TAU);gx.strokeStyle="rgba(255,255,255,"+(f===1.25?.04:.06)+")";gx.stroke()});
-  gx.beginPath();gx.arc(cx,cy,R,0,TAU);gx.strokeStyle="rgba(255,255,255,.16)";gx.stroke();
-  var cg=gx.createRadialGradient(cx-R*.07,cy-R*.07,2,cx,cy,R*.26);cg.addColorStop(0,"#fff6e0");cg.addColorStop(1,gcol);
-  gx.beginPath();gx.arc(cx,cy,R*.24,0,TAU);gx.fillStyle=cg;gx.shadowColor=gcol;gx.shadowBlur=24;gx.fill();gx.shadowBlur=0;
-  if(!g)return;
-  gx.beginPath();gx.arc(cx,cy,R,g.ta-g.tw,g.ta+g.tw);gx.strokeStyle=gcol;gx.lineWidth=g.inr?16:12;gx.lineCap="round";gx.shadowColor=gcol;gx.shadowBlur=g.inr?26:12;gx.stroke();gx.shadowBlur=0;gx.lineCap="butt";
-  for(i=0;i<g.tr.length;i++){gx.globalAlpha=i/g.tr.length*.5;gx.beginPath();gx.arc(g.tr[i][0],g.tr[i][1],2+i*.35,0,TAU);gx.fillStyle=pc;gx.fill()}
-  gx.globalAlpha=1;
-  var sx=cx+Math.cos(g.a)*R,sy=cy+Math.sin(g.a)*R;
-  gx.beginPath();gx.arc(sx,sy,9,0,TAU);gx.fillStyle=pc;gx.shadowColor=pc;gx.shadowBlur=14;gx.fill();gx.shadowBlur=0;
-  g.pu.forEach(function(p){gx.globalAlpha=Math.max(p.l,0);gx.beginPath();gx.arc(p.x,p.y,p.r,0,TAU);gx.strokeStyle=pc;gx.lineWidth=2;gx.stroke()});
-  gx.globalAlpha=1;
-  if(g.fl>0){gx.fillStyle="rgba(255,90,70,"+(g.fl*.16)+")";gx.fillRect(0,0,GW,GH)}
-  gx.font="600 15px 'Satoshi',system-ui,sans-serif";gx.fillStyle="#f3efe8";gx.textAlign="left";
-  gx.fillText("Skor "+g.sc,14,26);gx.fillText("Combo x"+g.combo,14,46);
-  gx.fillStyle=pc;gx.fillText("Planet: "+P[g.pi].n,14,66);
-  for(i=0;i<3;i++){gx.beginPath();gx.arc(GW-20-i*20,22,6,0,TAU);if(i<g.lv){gx.fillStyle=gcol;gx.fill()}else{gx.strokeStyle="rgba(243,239,232,.4)";gx.lineWidth=1.5;gx.stroke()}}
-  if(g.age<3&&g.hits===0){gx.textAlign="center";gx.fillStyle="rgba(243,239,232,.55)";gx.font="14px 'Satoshi',system-ui,sans-serif";gx.fillText("Ketuk atau tekan Spasi saat planet di dalam busur",cx,GH-22);gx.textAlign="left"}
-}
-function lkEnd(){
-  lkRun=false;
-  var g=LK,nb=g.sc>PD.m2.b,oc=PD.m2.c,pp=P[(Math.random()*P.length)|0],fact=pp.f[(Math.random()*pp.f.length)|0];
-  PD.m2.n++;if(nb)PD.m2.b=g.sc;PD.m2.c=Math.max(PD.m2.c,g.best);psave();lkDraw();
-  govset('<h3>Orbit terkunci '+g.hits+' kali</h3><p>Skor '+g.sc+(nb?" (rekor baru!)":"")+'. Combo terbaik '+g.best+(g.best>oc?" (rekor baru!)":"")+'.</p><p class="note">Wawasan: '+fact+'</p><button class="btn" id="gs">Main lagi</button>');
-  $("gs").onclick=lkStart;
-  badges();
-  gstats();glDraw();
-}
-
-/* Detektif Kosmos */
-var DK_BANK=[
-  {ans:"Merkurius",c:"#d7cfc4",opts:["Merkurius","Venus","Mars","Bulan"],clues:["Suhuku sangat ekstrem, dari −180 °C di malam hari hingga 430 °C di siang hari.","Aku hampir tidak punya atmosfer untuk menahan panas.","Aku planet terkecil dan terdekat dengan Matahari."],w:"Merkurius hanya butuh 88 hari mengitari Matahari, tetapi satu hari mataharinya berlangsung 176 hari Bumi."},
-  {ans:"Venus",c:"#f0b565",opts:["Merkurius","Venus","Bumi","Jupiter"],clues:["Satu hariku lebih panjang daripada satu tahunku sendiri.","Aku berputar mundur (retrograde), sehingga Matahari terbit dari barat.","Atmosfer CO₂ tebalku menjadikanku planet terpanas di Tata Surya."],w:"Meski lebih jauh dari Merkurius, efek rumah kaca ekstrem membuat suhu rata-rata Venus mencapai 464 °C."},
-  {ans:"Bumi",c:"#6fb6ff",opts:["Bumi","Mars","Neptunus","Uranus"],clues:["Sekitar 71% permukaanku tertutup oleh air cair.","Cahaya Matahari butuh sekitar 8 menit 20 detik untuk mencapaiku.","Aku satu-satunya dunia yang diketahui memiliki kehidupan."],w:"Atmosfer Bumi yang kaya nitrogen dan oksigen menjaga suhu rata-rata di kisaran 15 °C sehingga air tetap cair."},
-  {ans:"Mars",c:"#f08a5d",opts:["Mars","Venus","Merkurius","Saturnus"],clues:["Aku memiliki gunung berapi setinggi ~2,5 kali Gunung Everest.","Langit siangku berwarna kemerahan karena debu oksida besi.","Aku punya dua bulan kecil bernama Phobos dan Deimos."],w:"Jejak lembah sungai kuno menunjukkan Mars pernah memiliki air cair di permukaannya miliaran tahun lalu."},
-  {ans:"Jupiter",c:"#e2b484",opts:["Jupiter","Saturnus","Neptunus","Uranus"],clues:["Satu hariku kurang dari 10 jam—rotasi tercepat di Tata Surya.","Aku memiliki badai raksasa yang sudah berputar lebih dari 150 tahun.","Semua planet lain bisa muat di dalam volumeku."],w:"Gravitasi Jupiter yang kuat (2,36 g) sering membelokkan komet dan asteroid, melindungi planet-planet bagian dalam."},
-  {ans:"Saturnus",c:"#f6c98f",opts:["Saturnus","Uranus","Jupiter","Neptunus"],clues:["Rapat massaku lebih kecil dari air—secara teori aku bisa mengapung.","Cincinku membentang ratusan ribu km, tapi tebalnya hanya puluhan meter.","Aku memiliki 274 bulan, terbanyak di Tata Surya."],w:"Cincin Saturnus tersusun dari miliaran pecahan es dan batu yang mengorbit dengan kecepatan berbeda-beda."},
-  {ans:"Uranus",c:"#8fe3e6",opts:["Uranus","Neptunus","Saturnus","Bumi"],clues:["Sumbu rotasiku miring ~98°, seolah menggelinding di orbit.","Satu musim di permukaanku berlangsung sekitar 21 tahun Bumi.","Aku raksasa es berwarna biru-hijau pucat karena metana."],w:"Kemiringan ekstrem Uranus diduga akibat tabrakan besar dengan benda seukuran Bumi pada awal Tata Surya."},
-  {ans:"Neptunus",c:"#7f9bff",opts:["Neptunus","Uranus","Jupiter","Mars"],clues:["Angin di atmosferku bisa melaju lebih dari 2.000 km/jam.","Aku baru satu kali mengitari Matahari sejak ditemukan tahun 1846.","Aku planet terjauh dari Matahari dengan orbit ~30 AU."],w:"Neptunus adalah planet pertama yang ditemukan melalui perhitungan matematika sebelum terlihat lewat teleskop."},
-  {ans:"Matahari",c:"#ffb454",opts:["Matahari","Jupiter","Bintang Neutron","Sirius"],clues:["Aku menyumbang sekitar 99,86% dari total massa Tata Surya.","Intiku menggabungkan hidrogen menjadi helium lewat fusi nuklir.","Tanpa gravitasiku, delapan planet akan melesat lurus ke ruang angkasa."],w:"Setiap detik, Matahari mengubah sekitar 600 juta ton hidrogen menjadi helium dan memancarkan energi ke seluruh Tata Surya."},
-  {ans:"Sabuk Asteroid",c:"#a79e92",opts:["Sabuk Asteroid","Sabuk Kuiper","Cincin Saturnus","Awan Oort"],clues:["Aku berisi jutaan batuan sisa pembentukan Tata Surya.","Gravitasi Jupiter mencegah materi di wilayahku menyatu menjadi planet.","Posisiku berada di antara orbit Mars dan Jupiter."],w:"Planet kerdil Ceres adalah objek terbesar di Sabuk Asteroid, menyumbang sekitar sepertiga dari total massanya."},
-  {ans:"Bulan",c:"#d7cfc4",opts:["Bulan","Titan","Europa","Merkurius"],clues:["Sinyal radio dari Bumi hanya butuh ~1,28 detik untuk mencapaiku.","Gravitasiku menjadi penyebab utama pasang surut laut di Bumi.","Aku terkunci pasang surut, sehingga sisi yang menghadap Bumi selalu sama."],w:"Bulan perlahan menjauh dari Bumi sekitar 3,8 sentimeter setiap tahun akibat interaksi gaya pasang surut."},
-  {ans:"Lubang Hitam",c:"#9d8cff",opts:["Lubang Hitam","Bintang Neutron","Katai Putih","Nebula"],clues:["Gravitasiku begitu kuat hingga cahaya pun tak bisa lolos dari batasanku.","Batas titik tak kembaliku disebut horizon peristiwa (event horizon).","Aku terbentuk saat bintang masif runtuh di akhir hidupnya."],w:"Di dekat lubang hitam, waktu berjalan lebih lambat dibanding tempat yang jauh dari gravitasi ekstrem (dilatasi waktu gravitasi)."}
-];
-var DK=null;
-function dkDrawBg(){
-  var cx=GW/2,cy=GH/2,R=Math.min(GW,GH)*.36;
-  gx.clearRect(0,0,GW,GH);
-  var bgr=gx.createRadialGradient(cx,cy,10,cx,cy,Math.max(GW,GH)*.7);bgr.addColorStop(0,"#181822");bgr.addColorStop(1,"#0b0b0f");gx.fillStyle=bgr;gx.fillRect(0,0,GW,GH);
-  gx.strokeStyle="rgba(255,255,255,.06)";gx.lineWidth=1;
-  [.45,.75,1.05].forEach(function(f){gx.beginPath();gx.arc(cx,cy,R*f,0,TAU);gx.stroke()});
-}
-function dkReady(){
-  DK=null;dkDrawBg();
-  govset('<h3>Detektif Kosmos</h3><p>Pecahkan 5 misteri benda langit! Buka petunjuk satu per satu—semakin sedikit petunjuk yang dipakai, semakin tinggi skormu (100 / 70 / 40 poin). Rekor: '+PD.m3.b+' · Wawasan: '+PD.m3.w+'.</p><button class="btn" id="gs">Mulai Investigasi</button>');
-  $("gs").onclick=dkStart;
-}
-function dkStart(){
-  DK={qs:shuf(DK_BANK).slice(0,5),i:0,cl:1,sc:0,st:0,bst:0,ok:0};
-  gInsight("Investigasi Dimulai","Baca Petunjuk 1 dengan saksama. Tebak lebih cepat untuk skor maksimal!");
-  dkRound();
-}
-function dkRound(){
-  dkDrawBg();
-  var d=DK,q=d.qs[d.i],pts=[100,70,40][d.cl-1];
-  var cluesHtml="";
-  for(var k=0;k<d.cl;k++)cluesHtml+='<div class="dk-clue"><small>Petunjuk '+(k+1)+'</small>'+esc(q.clues[k])+"</div>";
-  var optsHtml=shuf(q.opts).map(function(o){
-    return'<button class="dk-opt" data-a="'+esc(o)+'"><i class="dk-dot" style="background:'+(o===q.ans?q.c:"var(--ac)")+'"></i><span>'+esc(o)+"</span></button>";
-  }).join("");
-  govset(
-    '<div class="dk-top"><span>Kasus '+(d.i+1)+' / '+d.qs.length+' · Streak '+d.st+'</span><b>Skor '+d.sc+' (+'+pts+' jika benar)</b></div>'+
-    '<div class="dk-clues">'+cluesHtml+"</div>"+
-    '<div class="dk-opts" id="dko">'+optsHtml+"</div>"+
-    '<div class="dk-act">'+(d.cl<3?'<button class="ghost" id="dkc">Buka Petunjuk '+(d.cl+1)+' (−30 poin)</button>':"")+"</div>"
-  );
-  if($("dkc"))$("dkc").onclick=function(){d.cl++;dkRound()};
-  $("dko").onclick=function(e){
-    var b=e.target.closest(".dk-opt");if(!b||b.disabled)return;
-    var pick=b.dataset.a,right=pick===q.ans;
-    [].forEach.call($("dko").children,function(btn){
-      btn.disabled=true;
-      if(btn.dataset.a===q.ans)btn.classList.add("ok");
-      else if(btn===b)btn.classList.add("no");
-    });
-    if($("dkc"))$("dkc").disabled=true;
-    if(right){d.sc+=pts;d.st++;d.bst=Math.max(d.bst,d.st);d.ok++;PD.m3.w++;psave();gInsight("Benar · "+q.ans,q.w)}
-    else{d.st=0;gInsight("Kurang Tepat · Jawabannya "+q.ans,q.w)}
-    var act=document.querySelector(".dk-act");
-    act.innerHTML='<button class="btn" id="dkn">'+(d.i+1<d.qs.length?"Kasus Berikutnya":"Lihat Hasil")+"</button>";
-    $("dkn").onclick=function(){d.i++;if(d.i<d.qs.length){d.cl=1;dkRound()}else dkEnd()};
-  };
-}
-function dkEnd(){
-  var d=DK,nb=d.sc>PD.m3.b;
-  PD.m3.n++;if(nb)PD.m3.b=d.sc;PD.m3.c=Math.max(PD.m3.c,d.bst);psave();
-  govset('<h3>Investigasi Selesai</h3><p>Menebak benar '+d.ok+' dari '+d.qs.length+' kasus. Skor '+d.sc+(nb?" (rekor baru!)":"")+'. Streak terbaik '+d.bst+'.</p><button class="btn" id="gs">Main Lagi</button>');
-  $("gs").onclick=dkStart;
-  badges();
-  gstats();glDraw();
 }
 
 var account,onlineUser,guestCopy,syncText,otpTimer,hideAuth;
@@ -2390,33 +2014,51 @@ const accountUI = {
   status(message){
     syncText=message;
     if($("sync-state"))$("sync-state").textContent=message;
+    if($("pf-conflict"))$("pf-conflict").hidden=!account.conflict;
+  },
+  merge(progress){
+    mergeIn(progress);done=PD.l;av();lprog();lshow();
+    if(cp==="profil")prof();
   },
   enter(user,progress){
+    try{localStorage.setItem("nx-intro-seen","1")}catch{}
     const wasOpen=!$("am").hidden;
     if(wasOpen)authClose();
-    guestCopy=PF.a==="guest" && (PD.x||PD.l.length||PD.q.n||PD.journey.length||PD.m.n||PD.m2.n||PD.m3.n||PD.k.n) ? PD : null;
+    guestCopy=PF.a==="guest" && (PD.x||PD.l.length||PD.q.n||PD.journey.length||PD.k.n) ? PD : null;
     clearSess();
-    onlineUser={id:user.id,n:user.name,name:user.name,email:user.email,c:COLS[0]};
+    onlineUser={id:user.id,n:user.name,name:user.name,email:user.email,c:COLS[0],created:user.created,photo:user.photo};
     PF.a=user.id;
     PD=norm(progress);
+    if(guestCopy && !hasGuestProgress(guestCopy,PD))guestCopy=null;
     done=PD.l;
     syncText="Progres tersimpan di akunmu.";
     if(!progress)psave();
     av();lprog();lshow();afterAuth();
     if(cp==="setting")settingShow();
+    if(cp==="misi")renderMissionCards();
+    if(cp==="kuis")quizSetup();
+    if(cp==="komando" && commandProfile!==PD){resetCommand();recordStep("command")}
+    if(cp==="orbit")trackPlanet(sel);
+    if(cp==="banding")cmpRender();
     if(wasOpen){
       if($("ws"))wfin();
       toast("Selamat datang, "+user.name);
-      if(guestCopy)location.hash="#profil";
+      if(guestCopy && cp!=="profil")toast("Progres tamu bisa digabungkan melalui Profil.");
     }
   },
   leave(){
-    onlineUser=null;guestCopy=null;
+    onlineUser=null;guestCopy=null;profileTab="Ringkasan";
     pswitch("guest");afterAuth();
+    if(cp==="kuis")quizSetup();
     if(cp==="setting")settingShow();
     toast("Kamu sudah keluar.");
   }
 };
+function hasGuestProgress(guest,saved){
+  return guest.x>saved.x || guest.k.n>saved.k.n || guest.s.m>saved.s.m ||
+    ["l","b","journey"].some(key=>guest[key].some(item=>!saved[key].includes(item))) ||
+    Object.keys(guest.q).some(field=>guest.q[field]>saved.q[field]);
+}
 function importGuest(){
   if(!guestCopy)return;
   mergeIn(guestCopy);
@@ -2568,7 +2210,7 @@ function authOpen(mode,o){
   if(!(window.crypto&&crypto.subtle)){toast("Browser ini tidak mendukung penyimpanan akun yang aman. Buka lewat https.");return}
   clearTimeout(hideAuth);amMode=mode;amOpts=o||{};amPrev=document.activeElement;amRender();
   var am=$("am");am.hidden=false;
-  amInert=[];[].forEach.call(document.querySelectorAll("header,main,.pick,.hint,.zc,#ws"),function(e){if(!e.inert){e.inert=true;amInert.push(e)}});
+  amInert=[];[].forEach.call(document.querySelectorAll("header,main,.pick,.hint,#ws"),function(e){if(!e.inert){e.inert=true;amInert.push(e)}});
   requestAnimationFrame(function(){am.classList.add("open");var f=$("amc").querySelector("input:not([type=checkbox]),button.btn");if(f)f.focus()});
 }
 function authClose(){
@@ -2581,7 +2223,7 @@ function authClose(){
 function sgnUI(){var u=authUser();if($("sgn"))$("sgn").hidden=!!u;if($("mps"))$("mps").hidden=!!u}
 function afterAuth(){sgnUI();wAuthUI();if(cp==="profil")prof()}
 function authAct(a){
-  if(onlineUser){if(a==="out")account.logout();else if(a==="importGuest")importGuest();return}
+  if(onlineUser){if(a==="out")account.logout();else if(a==="importGuest")importGuest();else if(a==="rename")authOpen("ubah");else if(a==="reconcile")account.reconcile();return}
   if(a==="rename")authOpen("ubah");else if(a==="pw")authOpen("sandi");else if(a==="hapus")authOpen("hapus");
   else if(a==="masuk")authOpen("masuk");
   else if(a==="out"){aSignout();toast("Kamu sudah keluar.");afterAuth()}
@@ -2590,7 +2232,11 @@ function acctCard(){
   var u=authUser();
 
   if(!u)return '<div class="card"><div><h3>Akun NEXITA</h3><p class="note">Gunakan Google atau kode email untuk melanjutkan belajar di perangkat lain.</p><button class="btn" data-act="masuk">Masuk atau daftar &rarr;</button></div></div>';
-  if(onlineUser)return '<div class="card"><div><h3>'+esc(u.name)+'</h3><p class="note">'+esc(u.email)+'</p><p id="sync-state" role="status">'+esc(syncText)+'</p><div class="nv">'+(guestCopy?'<button class="btn" data-act="importGuest">Gabungkan progres tamu</button>':'')+'<button class="ghost" data-act="out">Keluar</button></div></div></div>';
+  if(onlineUser)return `<section class="pf-box pf-settings"><h3>Informasi akun</h3>
+    <ul class="kv"><li><span>Nama tampilan</span><b>${esc(u.name)}</b></li><li><span>Email</span><b>${esc(u.email)}</b></li>
+    ${u.created?'<li><span>Bergabung</span><b>'+new Date(u.created).toLocaleDateString("id-ID",{dateStyle:"long"})+'</b></li>':""}</ul>
+    <div class="nv"><button class="btn" data-act="rename">Ubah nama</button><button class="ghost" data-act="out">Keluar</button></div>
+    </section><section class="pf-box"><h3>Sinkronisasi perangkat</h3><p class="note">Masuk dengan akun yang sama di perangkat lain untuk memuat progres terakhir yang sudah tersimpan.</p><a href="#setting" class="pf-link">Buka pengaturan →</a></section>`;
   return'<div class="card"><div><h3>Akun NEXITA</h3><ul class="kv"><li><span>Nama</span><b>'+esc(u.name)+'</b></li><li><span>Email</span><b>'+esc(u.email)+'</b></li><li><span>Dibuat</span><b>'+new Date(u.created).toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})+'</b></li></ul><div class="nv"><button class="ghost" data-act="rename">Ubah nama</button><button class="ghost" data-act="pw">Ubah kata sandi</button><button class="ghost" data-act="out">Keluar</button><button class="ghost" data-act="hapus">Hapus akun</button></div><p class="note">Akun tersimpan di perangkat ini (kata sandi di-hash), bukan di server.</p></div></div>';
 }
 async function amSubmit(){
@@ -2615,7 +2261,17 @@ async function amSubmit(){
       amBusy=false;amMode="kode";amOpts={code:nc,kind:"reset"};amRender();
     }else if(m==="ubah"){
       if(v("an").trim().length<2)return bad("Nama minimal 2 karakter.");
-      aRename(v("an"));authClose();toast("Nama diperbarui.");afterAuth();
+      const name=v("an").trim();
+      if(name.length>20)return bad("Nama maksimal 20 karakter.");
+      if(onlineUser){
+        amBusy=true;btn.disabled=true;
+        const user=onlineUser;
+        await account.rename(name);
+        amBusy=false;
+        if(onlineUser!==user)return;
+        user.name=user.n=name;av();
+      }else aRename(name);
+      authClose();toast("Nama diperbarui.");afterAuth();
     }else if(m==="sandi"){
       if(!v("ao"))return bad("Masukkan kata sandi lama.");
       if(!pwCheck())return;
@@ -2660,42 +2316,254 @@ if(pact().auth&&!authUser()){PF.a="guest";pload();done=PD.l;psave();av();lprog()
 sgnUI();
 
 /* router */
-var cp="",pages=document.querySelectorAll("[data-page]"),TT={beranda:"NEXITA: Jelajah Tata Surya",orbit:"Orbit | NEXITA",sejarah:"Sejarah | NEXITA","materi-sejarah":"Materi Sejarah | NEXITA",misi:"Misi | NEXITA",kuis:"Kuis | NEXITA",belajar:"Belajar | NEXITA",komando:"Komando | NEXITA",tentang:"Tentang | NEXITA",profil:"Profil | NEXITA",setting:"Pengaturan | NEXITA",game:"Game | NEXITA",banding:"Banding | NEXITA",peringkat:"Peringkat | NEXITA",lab:"Lab | NEXITA"};
-function route(){
+var cp="",pages=document.querySelectorAll("[data-page]"),TT={beranda:"NEXITA: Jelajah Tata Surya",orbit:"Orbit | NEXITA",sejarah:"Sejarah | NEXITA","materi-sejarah":"Materi Sejarah | NEXITA",misi:"Misi | NEXITA",kuis:"Kuis | NEXITA",belajar:"Belajar | NEXITA",komando:"Komando | NEXITA",tentang:"Tentang | NEXITA",profil:"Akun | NEXITA",setting:"Pengaturan | NEXITA",banding:"Banding | NEXITA",peringkat:"Peringkat | NEXITA",lab:"Lab | NEXITA"};
+TT.eksplorasi="Eksplorasi | NEXITA";
+// Device-local graphics. An explicit exploration session never enables WebGL elsewhere.
+const phone=matchMedia("(max-width: 760px), (pointer: coarse) and (max-height: 540px)");
+const dock=document.createElement("nav");
+dock.id="mobile-dock";
+dock.setAttribute("aria-label","Navigasi utama");
+const symbols=[
+  "M3 10 12 3l9 7v11h-6v-7H9v7H3Z",
+  "M12 2a10 10 0 1 0 .01 0M16 8l-2.5 5.5L8 16l2.5-5.5Z",
+  "M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14",
+  "M19 9a8 8 0 1 0 1 5M5 12C-9 26 30 10 21 7l-4 1",
+  "M6 7a5 5 0 1 0 .01 10A5 5 0 0 0 6 7M18 7a5 5 0 1 0 .01 10A5 5 0 0 0 18 7"
+];
+document.querySelectorAll("#pill .links a").forEach((link,i)=>{
+  const item=link.cloneNode(true);
+  item.insertAdjacentHTML("afterbegin",'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+symbols[i]+'"/></svg>');
+  dock.append(item);
+});
+$("nav").after(dock);
+const pickerHome=document.createComment("planet picker");
+const compactHome=matchMedia("(max-width: 1150px)");
+pick.before(pickerHome);
+function positionPicker(){
+  if(compactHome.matches||phone.matches)$("mid").after(pick);
+  else pickerHome.after(pick);
+}
+positionPicker();
+compactHome.addEventListener("change",positionPicker);
+phone.addEventListener("change",positionPicker);
+const tablet=matchMedia("(max-width: 1150px), (pointer: coarse)");
+let manual3D=false,flatReading=false,engineRequest,graphicsVersion=0;
+function quality(){
+  return SET.quality==="auto"?(phone.matches?"low":tablet.matches?"medium":"high"):SET.quality;
+}
+function wants3D(page){
+  return !SET.lite&&(SET.graphics==="3d"||(SET.graphics==="auto"&&!phone.matches)||
+    (page==="eksplorasi"&&manual3D));
+}
+function loadEngine(){
+  if(window.THREE)return Promise.resolve();
+  if(!engineRequest)engineRequest=new Promise((resolve,reject)=>{
+    const script=document.createElement("script");
+    script.src="js/vendor/three.r128.min.js";
+    script.onload=()=>window.THREE?resolve():reject();
+    script.onerror=reject;
+    document.head.append(script);
+  }).catch(error=>{engineRequest=null;throw error});
+  return engineRequest;
+}
+function renderFlat(message=""){
+  const p=P[cur];
+  $("flat-image").innerHTML=planetIcon(p);
+  $("flat-name").textContent=p.n;
+  $("flat-description").textContent=p.ds;
+  $("flat-stats").innerHTML=[["Diameter",p.d],["Gravitasi",num(p.g,2)+" g"],["Lama setahun",p.yr],["Jumlah bulan",p.mo]].map(([label,value])=>"<div><dd>"+value+"</dd><dt>"+label+"</dt></div>").join("");
+  $("flat-info").hidden=!flatReading;
+  $("flat-stay").hidden=flatReading;
+  $("flat-enable").hidden=!!SET.lite;
+  $("flat-status").textContent=message||(SET.lite?"Hemat daya aktif. Nonaktifkan di Pengaturan untuk menggunakan 3D.":flatReading?"":"Mode 3D mengunduh tekstur tambahan dan menggunakan lebih banyak daya.");
+}
+function showFlat(message){
+  graphicsVersion++;
+  manual3D=false;
+  document.body.classList.add("flat-mode");
+  GL3?.explorer.close();
+  GL3?.set(-1);
+  $("focus-fallback").hidden=false;
+  $("flat-enable").disabled=false;
+  renderFlat(message);
+}
+$("flat-stay").onclick=()=>{flatReading=true;renderFlat()};
+$("flat-enable").onclick=()=>{manual3D=true;syncGraphics()};
+$("flat-exit").onclick=()=>{flatReading=true;showFlat()};
+for(const [id,dir] of [["flat-prev",-1],["flat-next",1]]){
+  $(id).onclick=()=>{
+    cur=(cur+dir+P.length)%P.length;
+    history.replaceState(history.state,"","#eksplorasi/"+P[cur].n.toLowerCase());
+    apply();renderFlat();
+  };
+}
+$("fold-tools").onclick=()=>{
+  const folded=$("planet-focus").classList.toggle("fold-tools");
+  $("fold-tools").setAttribute("aria-expanded",String(!folded));
+};
+async function syncGraphics(){
+  const version=++graphicsVersion,enabled=wants3D(cp);
+  document.body.classList.toggle("flat-mode",!enabled);
+  if(cp!=="banding"||!enabled)CMP3?.clear();
+  if(!enabled||!["beranda","eksplorasi"].includes(cp))GL3?.set(-1);
+  if(cp==="banding"&&(!enabled||!CMP3))$("cmp3").classList.add("no3d");
+  if(cp==="eksplorasi"){
+    if(!enabled){showFlat();return}
+    $("flat-enable").disabled=true;
+    $("flat-exit").hidden=!manual3D&&!phone.matches;
+    if(!GL3?.explorer.active){
+      $("focus-fallback").hidden=false;
+      renderFlat("Memuat planet 3D...");
+    }
+  }
+  if(!enabled||!["beranda","eksplorasi","banding","lab"].includes(cp))return;
+  try{
+    await loadEngine();
+    if(version!==graphicsVersion||(cp==="eksplorasi"&&!location.hash.startsWith("#eksplorasi")))return;
+    const ratio=Math.min(devicePixelRatio||1,{low:1,medium:1.5,high:2}[quality()]);
+    if(cp==="lab"){window.dispatchEvent(new Event("probe-ready"));return}
+    if(cp==="banding"){
+      CMP3 ||= initComparison3D();
+      if(!CMP3)return;
+      CMP3.ren.setPixelRatio(ratio);
+      CMP3.set(+$("ca").value,+$("cb").value,cmpScale);
+      return;
+    }
+    if(!GL3)initGlobe();
+    if(!GL3)throw new Error("WebGL unavailable");
+    GL3.ren.setPixelRatio(ratio);
+    if(cp==="eksplorasi"){
+      GL3.explorer.open(cur);
+      if($("pl").classList.contains("d3"))$("focus-fallback").hidden=true;
+    }else GL3.set(cur);
+  }catch(error){
+    if(version!==graphicsVersion)return;
+    if(cp==="eksplorasi")showFlat("3D belum tersedia. Lanjutkan dalam 2D atau coba lagi.");
+    if(cp==="banding")$("cmp3").classList.add("no3d");
+    console.warn("NEXITA 3D",error);
+  }
+}
+function deviceChanged(){
+  if(!cp)return;
+  GL3?.set(-1);CMP3?.clear();
+  syncGraphics();
+}
+phone.addEventListener("change",deviceChanged);
+tablet.addEventListener("change",deviceChanged);
+
+async function route(){
   var h=location.hash.slice(1),ref=/^ref-\d+$/.test(h)?$(h):null;
+  const planetSlug=h.split("/")[1];
+  if(h.startsWith("eksplorasi/"))h="eksplorasi";
   const storyIndex=h.startsWith("sejarah/")?MISI.findIndex((m,i)=>readingLink(i)===location.hash):-1;
   if(h.startsWith("sejarah/")||h==="materi-sejarah")h=storyIndex>=0?"materi-sejarah":"sejarah";
   if(ref)h="tentang";
-  if(!TT[h])h="beranda";var pv=cp;cp=h;document.body.dataset.p=h;document.title=TT[h];
+  if(!TT[h])h="beranda";
+  const pv=cp,previous=document.querySelector("main[data-page]:not([hidden])");
+  const changed=pv!==h||(h==="materi-sejarah"&&storyIndex!==archiveIndex);
+  const animate=pv&&changed&&previous?.animate&&!reduce&&!motionQuery.matches&&
+    !document.body.classList.contains("lite")&&!$("planet-focus").classList.contains("leaving");
+  if(animate){
+    navClose();
+    const hash=location.hash;
+    const exit=transitionPage(previous,false);
+    try{await exit.finished}catch{return}
+    if(pageAnimations[0]!==exit)return;
+    if(location.hash!==hash){stopTransition();return}
+  }
+  stopTransition();
+  cp=h;document.body.dataset.p=h;document.title=TT[h];
+  if(h!=="eksplorasi"){GL3?.explorer?.close();manual3D=false;flatReading=false}
   [].forEach.call(pages,function(m){m.hidden=m.dataset.page!==h});
-  [].forEach.call(document.querySelectorAll(".nav a[data-p],#rside a[data-p]"),function(a){a.setAttribute("aria-current",a.dataset.p===(h==="materi-sejarah"?"sejarah":h)?"page":"false")});
+  if(h==="eksplorasi"){
+    clearTimeout(timer);document.body.classList.remove("sw");
+    const index=P.findIndex(p=>p.n.toLowerCase()===planetSlug);
+    if(index>=0)cur=index;
+    apply();
+  }
+  [].forEach.call(document.querySelectorAll(".nav a[data-p],#rside a[data-p],#mobile-dock a[data-p]"),function(a){a.setAttribute("aria-current",a.dataset.p===(h==="materi-sejarah"?"sejarah":h)?"page":"false")});
   scrollTo(0,0);
   navInd();
   if(h!=="belajar" && $("lesson-video")?.firstChild)$("lvidb").click();
   if(h==="belajar"&&lreadMode)requestAnimationFrame(readingProgress);
-  if(h==="profil")prof();
+  if(h==="profil"){if(pv)profileTab="Ringkasan";prof()}
   if(h==="misi")renderMissionCards();
   if(h==="sejarah")misiShow();
   if(h==="materi-sejarah")showHistoryReading(storyIndex);
-  if(h==="kuis"){if(roundProfile!==PD)newRound();quiz();fitQuiz()}
+  if(h==="kuis")quizSetup();
   if(h==="komando"){if(commandProfile!==PD)resetCommand();recordStep("command")}
   if(h==="orbit")trackPlanet(sel);
 
   if(h==="setting")settingShow();
-  if(h==="game")gready();else{grun=false;lkRun=false}
   if(h==="banding")cmpShow();
+  syncGraphics();
   if(h==="peringkat")lbDraw();
-  if(h==="lab")labShow();
   navClose();
   if(h==="orbit"){labels=$("lb").checked=!!SET.names;osize();run=true;last=performance.now();requestAnimationFrame(oloop)}else run=false;
-  trans(pv,h);
+  if(animate){
+    const entry=transitionPage(document.querySelector("main[data-page]:not([hidden])"),true);
+    entry.onfinish=()=>{if(pageAnimations[0]===entry)stopTransition()};
+  }
   if(ref){ref.focus({preventScroll:true});ref.scrollIntoView({block:"center"})}
 }
+// Keep navigation context in this tab only. Never store passwords or OTP digits.
+const viewKey="nx-current-view";
+addEventListener("pagehide",()=>{
+  const view={hash:location.hash||"#beranda",scroll:scrollY,profileTab,planet:cur,planetTab:T,
+    orbit:sel,lesson:lreadMode?li:null,filter:lessonFilter,archive:archiveIndex,
+    comparison:[$("ca").selectedIndex,$("cb").selectedIndex],cmpScale,cmpTab};
+  if(!$("am").hidden && $("am").classList.contains("open") && !authUser()){
+    if(amMode==="otp")view.otp={email:amOpts.email,until:nextSend};
+    else if(amMode==="masuk")view.login=true;
+  }
+  try{sessionStorage.setItem(viewKey,JSON.stringify(view))}catch{}
+});
+function resumeView(){
+  let state;
+  try{
+    state=JSON.parse(sessionStorage.getItem(viewKey));
+    sessionStorage.removeItem(viewKey);
+  }catch{return}
+  if(!state || (!reloading&&!fromGoogle) || state.hash!==(location.hash||"#beranda"))return;
+  if(["Ringkasan","Penghargaan","Kelola akun"].includes(state.profileTab))profileTab=state.profileTab;
+  if(Number.isInteger(state.planet)&&P[state.planet])cur=state.planet;
+  if(["info","berat","sinyal","fakta"].includes(state.planetTab)){
+    T=state.planetTab;
+    document.querySelectorAll(".tabs [data-tab]").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===T));
+  }
+  if(Number.isInteger(state.orbit)&&P[state.orbit])osel(state.orbit);
+  if(Number.isInteger(state.archive)&&MISI[state.archive])archiveIndex=state.archive;
+  if(state.hash==="#belajar"){
+    if(Number.isInteger(state.filter))lessonFilter=state.filter;
+    if(Number.isInteger(state.lesson)&&L[state.lesson]){li=state.lesson;lreadMode=true}
+    lshow();
+  }
+  if(state.hash==="#banding" && state.comparison?.every(i=>Number.isInteger(i)&&P[i])){
+    initComparison();
+    [$("ca").selectedIndex,$("cb").selectedIndex]=state.comparison;
+    cmpScale=state.cmpScale==="equal"?"equal":"real";
+    cmpTab=["ringkas","fisik","berat","orbit"].includes(state.cmpTab)?state.cmpTab:"ringkas";
+    for(const b of $("cmpm").children)b.setAttribute("aria-pressed",b.dataset.m===cmpScale);
+    for(const b of $("cmptabs").children)b.setAttribute("aria-selected",b.dataset.ct===cmpTab);
+  }
+  return state;
+}
 addEventListener("hashchange",route);
-addEventListener("resize",function(){if(cp==="orbit")osize();if(cp==="game"&&!grun&&!lkRun)gready()});
+addEventListener("resize",function(){if(cp==="orbit")osize();});
+account=window.NexitaAccount(accountUI);
+const restored=resumeView();
 route();
 
 apply();
-account=window.NexitaAccount(accountUI);
+if(restored && !replayIntro){
+  if(restored.scroll>0)scrollTo(0,restored.scroll);
+  if(!fromGoogle && !authUser()){
+    const otp=restored.otp;
+    if(otp && okEmail(otp.email) && otp.until+540000>Date.now()){
+      nextSend=otp.until;
+      authOpen("otp",{email:otp.email});
+    }else if(restored.login||otp)authOpen("masuk");
+  }
+}
 requestAnimationFrame(function(){requestAnimationFrame(function(){if(!holdLd)document.body.classList.remove("ld");else setTimeout(nxIntro,40)})});
 })();

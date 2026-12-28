@@ -10,3 +10,6 @@ Paket JavaScript per planet menyimpan data gambar sebagai URL base64 agar WebGL 
 - 2k_earth_clouds.jpg, 2k_earth_nightmap.jpg dan 2k_saturn_ring_alpha.png digunakan pada ukuran asal.
 
 Pencahayaan, orientasi, pergerakan awan dan bayangan dihasilkan oleh renderer NEXITA.
+
+Varian low dan medium berasal dari peta yang sama, diperkecil hingga lebar maksimum 1024 dan 2048 piksel. Peta yang diperkecil dikodekan ulang sebagai WebP.
+Gambar WebP transparan di assets/flat adalah hasil render model NEXITA dari peta ini untuk tampilan 2D.

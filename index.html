@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="NEXITA: platform belajar tata surya interaktif dengan planet 3D, simulasi orbit, kuis, dan minigame.">
+<meta name="description" content="NEXITA: platform belajar tata surya interaktif dengan planet 3D, simulasi orbit, kuis, dan misi antariksa.">
 <title>NEXITA: Jelajah Tata Surya</title>
 <!-- Satoshi font loaded via CSS @font-face -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -66,14 +66,16 @@ globalThis.tailwind.config = {
 <link rel="stylesheet" href="css/observatory.css">
 <link rel="stylesheet" href="css/controls.css">
 <link rel="stylesheet" href="css/account.css">
+<link rel="stylesheet" href="css/profile.css">
+<link rel="stylesheet" href="css/focus.css">
+<link rel="stylesheet" href="css/lab.css">
+<link rel="stylesheet" href="css/adaptive.css">
 <link rel="icon" href="logo.png" type="image/png">
 </head>
 <body class="ld">
 <canvas id="sky" aria-hidden="true"></canvas>
 <div class="glow" aria-hidden="true"></div>
-<canvas id="fx" aria-hidden="true"></canvas><div id="cr" aria-hidden="true"></div><div id="cd" aria-hidden="true"></div>
-<div id="wp" aria-hidden="true"></div>
-<div id="ws" role="dialog" aria-modal="true" aria-label="Selamat datang di NEXITA">
+<div id="ws" hidden role="dialog" aria-modal="true" aria-label="Selamat datang di NEXITA">
   <div class="wfr" id="wfr">
     <canvas id="wsc" aria-hidden="true"></canvas>
   </div>
@@ -158,7 +160,7 @@ globalThis.tailwind.config = {
         <article class="wcard w-fade">
           <div class="wcard-num">03</div>
           <h4>Lab &amp; Misi Sejarah</h4>
-          <p>Hitung umurmu di planet lain, pantau fase Bulan hari ini, dan telusuri 9 tonggak sejarah eksplorasi antariksa.</p>
+          <p>Rancang panel surya wahana, simulasikan gerhana Matahari, dan telusuri 9 tonggak sejarah eksplorasi antariksa.</p>
         </article>
       </div>
     </section>
@@ -205,9 +207,9 @@ globalThis.tailwind.config = {
 
 <header class="nav" id="nav">
   <div class="pill" id="pill">
-    <a class="brand" href="#beranda" aria-label="NEXITA, ke Beranda"><svg class="nxl" viewBox="0 0 80 80" width="1.25em" height="1.25em" aria-hidden="true"><circle cx="40" cy="40" r="30" style="fill:rgba(255,255,255,.05);stroke:rgba(255,255,255,.22);stroke-width:1.5"/><g class="nxo"><ellipse cx="40" cy="40" rx="37" ry="13" transform="rotate(-24 40 40)" style="fill:none;stroke:var(--ac);stroke-width:2;stroke-linecap:round;stroke-dasharray:150 90"/></g><path class="nxp" d="M25 55V25L55 55V25" style="fill:none;stroke:#f3efe8;stroke-width:4;stroke-linecap:round;stroke-linejoin:round"/><circle class="nxd" cx="25" cy="55" r="4" style="fill:var(--ac)"/><circle class="nxd" cx="25" cy="25" r="4" style="fill:var(--ac)"/><circle class="nxd" cx="55" cy="55" r="4" style="fill:var(--ac)"/><circle class="nxd" cx="55" cy="25" r="4" style="fill:var(--ac)"/></svg>NEXITA</a>
+    <a class="brand" href="#beranda" aria-label="NEXITA, ke Beranda"><svg class="nxl" viewBox="0 0 80 80" width="1.25em" height="1.25em" aria-hidden="true"><circle cx="40" cy="40" r="30" style="fill:rgba(255,255,255,.05);stroke:rgba(255,255,255,.22);stroke-width:1.5"/><g class="nxo"><ellipse cx="40" cy="40" rx="37" ry="13" transform="rotate(-24 40 40)" style="fill:none;stroke:var(--ac);stroke-width:2;stroke-linecap:round;stroke-dasharray:150 90"/></g><path class="nxp" d="M25 55V25L55 55V25" style="fill:none;stroke:#f3efe8;stroke-width:4;stroke-linecap:round;stroke-linejoin:round"/><circle class="nxd" cx="25" cy="55" r="4" style="fill:var(--ac)"/><circle class="nxd" cx="25" cy="25" r="4" style="fill:var(--ac)"/><circle class="nxd" cx="55" cy="55" r="4" style="fill:var(--ac)"/><circle class="nxd" cx="55" cy="25" r="4" style="fill:var(--ac)"/></svg><span>NEXITA</span></a>
     <span class="sep" aria-hidden="true"></span>
-    <nav class="links" aria-label="Halaman"><span class="ind" id="ind" aria-hidden="true"></span><a href="#beranda" data-p="beranda">Beranda</a><a href="#belajar" data-p="belajar">Belajar</a><a href="#orbit" data-p="orbit">Orbit</a><a href="#banding" data-p="banding">Banding</a></nav>
+    <nav class="links" aria-label="Halaman"><span class="ind" id="ind" aria-hidden="true"></span><a href="#beranda" data-p="beranda">Beranda</a><a href="#eksplorasi" data-p="eksplorasi">Eksplorasi</a><a href="#belajar" data-p="belajar">Belajar</a><a href="#orbit" data-p="orbit">Orbit</a><a href="#banding" data-p="banding">Banding</a></nav>
     <span class="sep" aria-hidden="true"></span>
     <div class="acts">
       <div class="cnt" id="cnt" hidden></div>
@@ -222,12 +224,21 @@ globalThis.tailwind.config = {
 <aside class="rside" id="rside" aria-label="Menu samping" hidden></aside>
 
 <main class="stage" id="stage" data-page="beranda">
-  <div id="zl" aria-hidden="true"></div>
   <section class="l">
     <p class="kicker">Belajar tata surya untuk semua pelajar.</p>
     <h1 id="nm"></h1>
     <p id="ds"></p>
-    <div class="cta"><button class="btn" id="nx">Planet berikutnya</button><button class="ghost" id="pv">Sebelumnya</button><a class="ghost" href="#orbit">Lihat orbit</a><a class="ghost" href="#banding">Bandingkan</a></div>
+    <div class="cta">
+      <button class="btn" id="nx">Planet berikutnya</button>
+      <button class="ghost" id="pv">Sebelumnya</button>
+      <a class="ghost" href="#orbit">Lihat orbit</a>
+      <div class="cta">
+        <a class="ghost" href="#banding">Bandingkan</a>
+        <a class="ghost" id="focus-open" href="#eksplorasi">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/></svg>Eksplorasi
+        </a>
+      </div>
+    </div>
   </section>
   <div class="mid" id="mid">
     <div class="pl" id="pl"><div class="orbit"></div><i class="ring"></i><div class="sph" id="sph"></div><i class="ring f"></i></div>
@@ -293,14 +304,26 @@ globalThis.tailwind.config = {
   <article id="history-reader" aria-labelledby="history-title"></article>
 </main>
 <main class="pg" id="quiz-page" data-page="kuis" hidden>
-  <div id="quiz-frame">
+  <section id="quiz-setup" aria-labelledby="quiz-welcome">
+    <span class="eyebrow">Kuis astronomi</span>
+    <h2 id="quiz-welcome" tabindex="-1">Pilih tingkat kesulitan</h2>
+    <p>5 soal per sesi · 15 XP per jawaban benar · Bonus 30 XP untuk skor sempurna</p>
+    <form id="quiz-launch">
+      <div id="quiz-levels" role="radiogroup" aria-labelledby="quiz-welcome"></div>
+      <div class="quiz-actions">
+        <button type="submit" class="btn">Mulai kuis →</button>
+        <button type="button" class="ghost" id="quiz-resume" hidden></button>
+      </div>
+    </form>
+  </section>
+  <div id="quiz-frame" hidden>
   <div class="quiz-head"><div><span class="eyebrow">Kuis Ilmu Tata Surya</span><h2 class="pt">Uji Pemahaman Astronomi</h2></div><div>Skor saat ini <strong id="quiz-score"></strong></div></div>
   <div class="bar"><i id="quiz-progress"></i></div>
   <div class="quiz-layout">
     <div class="card qz" id="qz"></div>
     <aside class="quiz-side" aria-label="Ringkasan dan navigasi kuis">
       <section class="card quiz-panel">
-        <div class="quiz-panel-hd"><h3>Status Misi Kuis</h3><button type="button" class="ghost" id="q-shuffle">↻ Soal baru</button></div>
+        <div class="quiz-panel-hd"><h3>Status Misi Kuis</h3><button type="button" class="ghost" id="quiz-change">Pilih tingkat</button></div>
         <div class="quiz-stats" id="quiz-stats"></div>
       </section>
       <section class="card quiz-map-card">
@@ -366,7 +389,7 @@ globalThis.tailwind.config = {
     <article class="card wide"><h3>Bagaimana NEXITA Menjawab Tantangan Ini</h3><div class="research-map">
       <div><b>Literasi sains rendah <a class="citation" href="#ref-1" aria-label="Sumber 1">[1]</a><a class="citation" href="#ref-2" aria-label="Sumber 2">[2]</a></b><span>Materi belajar terstruktur dengan cek pemahaman, kuis acak, serta XP, streak, dan lencana agar belajar menjadi rutin. Halaman: Belajar, Kuis, Profil.</span></div>
       <div><b>Internet belum merata, hampir 20% belum terhubung <a class="citation" href="#ref-3" aria-label="Sumber 3">[3]</a><a class="citation" href="#ref-4" aria-label="Sumber 4">[4]</a><a class="citation" href="#ref-5" aria-label="Sumber 5">[5]</a><a class="citation" href="#ref-6" aria-label="Sumber 6">[6]</a></b><span>Satu halaman ringan, tekstur planet dibuat oleh kode (tanpa mengunduh gambar), Mode hemat tanpa 3D dan efek, dan progres tersimpan di perangkat. Batasan: koneksi tetap dibutuhkan untuk memuat halaman pertama kali, mode luring belum ada.</span></div>
-      <div><b>Fasilitas astronomi publik terbatas <a class="citation" href="#ref-7" aria-label="Sumber 7">[7]</a><a class="citation" href="#ref-8" aria-label="Sumber 8">[8]</a><a class="citation" href="#ref-9" aria-label="Sumber 9">[9]</a></b><span>Planet 3D yang bisa diputar, simulasi orbit delapan planet, dan minigame edukatif sebagai pengalaman antariksa di layar sendiri. Halaman: Beranda, Orbit, Game.</span></div>
+      <div><b>Fasilitas astronomi publik terbatas <a class="citation" href="#ref-7" aria-label="Sumber 7">[7]</a><a class="citation" href="#ref-8" aria-label="Sumber 8">[8]</a><a class="citation" href="#ref-9" aria-label="Sumber 9">[9]</a></b><span>Planet 3D yang bisa diputar, simulasi orbit delapan planet, dan simulasi misi antariksa. Halaman: Beranda, Orbit, Komando.</span></div>
       <div><b>Pengguna beragam latar <a class="citation" href="#ref-4" aria-label="Sumber 4">[4]</a><a class="citation" href="#ref-5" aria-label="Sumber 5">[5]</a></b><span>Ukuran teks, kontras tinggi, dan dukungan keyboard di Pengaturan.</span></div>
     </div></article>
     <article class="card"><h3>Metode riset dan keterbatasan</h3><ul>
@@ -392,8 +415,6 @@ globalThis.tailwind.config = {
 </main>
 
 <main class="pg" data-page="profil" hidden>
-  <div class="library-heading"><h2 class="pt">Profil dan progres</h2><small id="profile-kind"></small></div>
-  <p class="ps">Akun online menyimpan progres lintas perangkat. Profil lokal dan tamu hanya tersimpan di browser ini.</p>
   <div id="pfv"></div>
 </main>
 
@@ -402,29 +423,6 @@ globalThis.tailwind.config = {
   <h2 class="pt">Pengaturan</h2>
   <p class="ps">Sesuaikan tampilan, kenyamanan membaca, dan simulasi. Kelola progres profil aktif.</p>
   <div class="set-grid" id="setv"></div>
-</main>
-
-<main class="pg" data-page="game" hidden>
-  <h2 class="pt">Arena Edukatif</h2>
-  <p class="ps">Tiga permainan interaktif untuk melatih refleks sekaligus menambah wawasan astronomi. Skor terbaikmu tersimpan di profil aktif.</p>
-  <div class="gsel" id="gsel" role="group" aria-label="Pilih permainan">
-    <button class="gc2" data-g="runner" aria-pressed="true"><b>Sinyal Runner</b><span>Lewati Gerbang Ilmu yang benar, hindari asteroid.</span><em id="gbt1"></em></button>
-    <button class="gc2" data-g="orbit" aria-pressed="false"><b>Orbit Lock</b><span>Kunci orbit planet &amp; jawab tantangan sainsnya.</span><em id="gbt2"></em></button>
-    <button class="gc2" data-g="detektif" aria-pressed="false"><b>Detektif Kosmos</b><span>Tebak planet &amp; fenomena dari 3 petunjuk ilmiah.</span><em id="gbt3"></em></button>
-  </div>
-  <div class="garena">
-    <div>
-      <div class="cv" id="gcv"><canvas id="gc" role="img" aria-label="Area permainan"></canvas><div class="gov" id="gov"></div></div>
-      <div class="gins" id="gins" hidden></div>
-      <div class="gst" id="gst"></div>
-    </div>
-    <aside class="card glb"><div>
-      <h3>Papan peringkat</h3>
-      <div class="sub" id="glt"><button data-v="lokal" aria-selected="true">Perangkat ini</button><button data-v="online" aria-selected="false">Online</button></div>
-      <div class="sub" id="glk"></div>
-      <div id="glv"></div>
-    </div></aside>
-  </div>
 </main>
 
 <main class="cmp-pg" data-page="banding" hidden>
@@ -442,8 +440,8 @@ globalThis.tailwind.config = {
         <select id="cb" aria-label="Planet B"></select>
       </div>
       <div class="seg cmp-mode" id="cmpm" role="group" aria-label="Mode skala">
-        <button data-m="real" aria-pressed="true">Skala asli</button>
-        <button data-m="equal" aria-pressed="false">Seukuran</button>
+        <button data-m="real" aria-pressed="false">Skala asli</button>
+        <button data-m="equal" aria-pressed="true">Seukuran</button>
       </div>
     </div>
     <div class="cmp-stage" id="cmp3">
@@ -456,74 +454,184 @@ globalThis.tailwind.config = {
     </div>
   </section>
   <aside class="cmp-panel">
-    <p class="kicker">Perbandingan skala 3D</p>
-    <h2 class="cmp-title" id="cmptitle"></h2>
-    <p class="cmp-lead" id="cmplead"></p>
-    <dl class="stats cmp-stats" id="cmpstats"></dl>
+    <div id="cmp-summary" aria-live="polite">
+      <h2 class="cmp-title" id="cmptitle"></h2>
+      <p class="cmp-lead" id="cmplead"></p>
+      <dl class="stats cmp-stats" id="cmpstats"></dl>
+    </div>
+    <div id="cmpcard" aria-live="polite" hidden></div>
     <div class="tabs cmp-tabs" id="cmptabs" role="tablist" aria-label="Kategori perbandingan">
-      <button role="tab" data-ct="fisik" aria-selected="true">Fisik</button>
+      <button role="tab" data-ct="ringkas" aria-selected="true">Ringkasan</button>
+      <button role="tab" data-ct="fisik" aria-selected="false">Fisik</button>
       <button role="tab" data-ct="orbit" aria-selected="false">Orbit</button>
       <button role="tab" data-ct="berat" aria-selected="false">Berat &amp; Lompat</button>
     </div>
-    <div class="card cmp-card" id="cmpcard" aria-live="polite"></div>
   </aside>
 </main>
 
 <main class="pg" data-page="peringkat" hidden>
   <h2 class="pt">Papan peringkat</h2>
-  <p class="ps">Bandingkan XP, skor Sinyal Runner, dan waktu bertahan terlama. Papan perangkat ini berlaku untuk semua akun lokal. Papan online bersifat bersama dan hanya aktif jika halaman dibuka lewat claude.ai oleh pengguna yang diizinkan.</p>
+  <p class="ps">Bandingkan total XP yang terkumpul. Papan perangkat ini berlaku untuk semua akun lokal. Papan online bersifat bersama dan hanya aktif jika halaman dibuka lewat claude.ai oleh pengguna yang diizinkan.</p>
   <div class="sub" id="lbt"><button data-v="lokal" aria-selected="true">Perangkat ini</button><button data-v="online" aria-selected="false">Online</button></div>
-  <div class="sub" id="lbk"><button data-k="x" aria-selected="true">XP</button><button data-k="s" aria-selected="false">Skor Runner</button><button data-k="t" aria-selected="false">Bertahan terlama</button></div>
   <div id="lbv"></div>
 </main>
 
 <main class="pg" data-page="lab" hidden>
   <div class="library-heading"><div><small>Laboratorium Astronomi</small><h2 class="pt">Lab Astronomi Interaktif</h2>
-    <p class="ps">Hitung usiamu di planet lain, amati fase Bulan, dan uji pengaruh gravitasi pada berat dan lompatan.</p></div><span class="ghost">3 eksperimen aktif</span></div>
-  <div class="lab-grid">
-    <article><h3>Umurmu di planet lain</h3><p>Satu tahun adalah waktu yang dibutuhkan planet untuk mengelilingi Matahari.</p>
-      <div class="row2 birth-row">
-        <label for="birth-text">Tanggal lahir</label>
-        <div class="birth-field">
-          <input id="bd" type="hidden">
-          <input id="birth-text" placeholder="hh/bb/tttt" inputmode="numeric" maxlength="10" autocomplete="bday" aria-label="Tanggal lahir, hari bulan tahun" aria-describedby="birth-error">
-          <button id="birth-open" type="button" aria-label="Pilih tanggal lahir" aria-haspopup="dialog" aria-controls="calendar" aria-expanded="false">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M7 3v4m10-4v4M3 10h18M8 15h1m3 0h1m3 0h.2"/></svg>
-          </button>
-        </div>
-      </div>
-      <span id="birth-error" role="status"></span>
-      <dialog id="calendar" aria-label="Pilih tanggal lahir">
-        <div class="cal-head">
-          <button data-nav="-1" aria-label="Sebelumnya">‹</button>
-          <button id="cal-title" aria-live="polite"></button>
-          <button data-nav="1" aria-label="Berikutnya">›</button>
-        </div>
-        <div id="cal-grid"></div>
-        <div class="cal-footer"><button id="cal-clear">Kosongkan</button><button id="cal-today">Hari ini</button></div>
-      </dialog><ul id="bo" aria-live="polite"></ul>
-      <p>Usia di planet lain = usia di Bumi ÷ periode orbit planet dalam tahun Bumi.</p></article>
-    <article><h3>Bulan hari ini</h3><p>Siklus sinodis rata-rata 29,53 hari</p>
-      <div class="ov"><canvas id="moonc" width="120" height="120" role="img" aria-label="Tampilan fase Bulan"></canvas><div id="mt"></div></div>
-      <p>Fase Bulan berubah karena kita melihat bagian yang disinari Matahari dari sudut berbeda selama Bulan mengorbit Bumi.</p></article>
-    <article class="lab-wide"><div class="library-heading"><div><h3>Eksperimen Gravitasi: Berat Benda &amp; Tinggi Lompatan</h3>
-      <p>Massa tetap sama. Berat dalam newton dan tinggi lompatan berubah mengikuti gravitasi. Patokan lompatan di Bumi adalah 50 cm dengan kecepatan awal yang sama.</p></div>
-      <label class="mass-label">Massa benda <output id="mass-label" for="mass"></output><input type="range" id="mass" min="1" max="200" value="50"></label></div>
-      <div id="weights"></div></article>
-    <article class="lab-wide"><h3>Misi harian edukatif</h3><div id="dm"></div></article>
+    <p class="ps">Pelajari bukti dari misi antariksa dan uji sendiri bagaimana perubahan satu besaran memengaruhi hasilnya.</p></div>
+    <div class="lab-switch" role="group" aria-label="Bagian laboratorium">
+      <button aria-pressed="true" aria-controls="lab-research">Riset antariksa</button>
+      <button aria-pressed="false" aria-controls="lab-tools">Eksperimen</button>
+    </div>
   </div>
+  <section id="lab-research" aria-label="Riset antariksa">
+    <div id="lab-topics" role="group" aria-label="Pilih topik penelitian"></div>
+    <div id="lab-study"></div>
+  </section>
+  <section id="lab-tools" aria-label="Eksperimen tata surya" hidden>
+    <div class="exp-choices" role="group" aria-label="Pilih eksperimen"></div>
+    <div class="exp-layout">
+      <div class="exp-space">
+        <canvas id="exp-scene" width="1400" height="800" role="img"></canvas>
+        <div id="exp-stats"></div>
+      </div>
+      <section class="exp-panel">
+        <small id="exp-number"></small>
+        <h3 id="exp-title"></h3>
+        <p id="exp-question"></p>
+        <div id="exp-controls"></div>
+        <p id="exp-alert" role="status" hidden></p>
+        <div class="lab-actions">
+          <button class="btn" id="exp-play">Jalankan</button>
+          <button class="ghost" id="exp-reset">Atur ulang</button>
+        </div>
+        <details><summary>Penjelasan ilmiah</summary><p id="exp-method"></p><a id="exp-source" target="_blank" rel="noopener noreferrer">Baca di NASA ↗</a></details>
+      </section>
+    </div>
+  </section>
 </main>
 
-<div class="hint">Seret untuk memutar, scroll atau cubit untuk zoom, atau tekan ← →</div>
+<dialog id="focus-viewer" aria-labelledby="focus-photo-title">
+  <form method="dialog"><button aria-label="Tutup citra" autofocus>×</button></form>
+  <img id="focus-large" alt="">
+  <h3 id="focus-photo-title"></h3>
+  <a id="focus-source" target="_blank" rel="noopener noreferrer"></a>
+</dialog>
+<main id="planet-focus" data-page="eksplorasi" aria-label="Eksplorasi planet" hidden>
+  <section id="focus-fallback" hidden>
+    <small class="kicker">Eksplorasi planet</small>
+    <div class="flat-world"><button id="flat-prev" aria-label="Planet sebelumnya">&lsaquo;</button><div id="flat-image"></div><button id="flat-next" aria-label="Planet berikutnya">&rsaquo;</button></div>
+    <h1 id="flat-name" aria-live="polite"></h1>
+    <p id="flat-status" role="status"></p>
+    <div class="flat-actions"><button class="btn" id="flat-enable">Aktifkan 3D</button><button class="ghost" id="flat-stay">Lanjutkan dalam 2D</button></div>
+    <div id="flat-info" hidden><p id="flat-description"></p><dl id="flat-stats" class="stats"></dl><a class="ghost" href="#banding">Bandingkan planet</a></div>
+    <a href="#setting" id="flat-settings">Grafis &amp; performa</a>
+  </section>
+  <button id="flat-exit" hidden>Kembali ke 2D</button>
+  <div id="focus-surface" tabindex="0" role="group" aria-label="Model 3D. Panah untuk memutar, Q dan E untuk memiringkan, tahan Shift untuk langkah kecil. Plus dan minus untuk zoom."></div>
+  <div id="focus-points"></div>
+  <aside id="focus-rail" aria-label="Pilih planet">
+    <div><strong>Tata Surya</strong><button id="focus-fold" aria-label="Lipat panel planet" aria-expanded="true" aria-controls="focus-list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button></div>
+    <div id="focus-list"></div>
+  </aside>
+  <aside id="focus-detail" hidden aria-labelledby="focus-topic">
+    <button id="focus-dismiss" aria-label="Tutup informasi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    <div aria-live="polite" aria-atomic="true">
+      <small id="focus-planet"></small>
+      <figure class="focus-photo">
+        <button id="focus-preview" aria-haspopup="dialog" aria-label="Perbesar citra planet">
+          <img id="focus-image" alt="">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/></svg>
+        </button>
+        <figcaption id="focus-caption"></figcaption>
+      </figure>
+      <h3 id="focus-topic"></h3>
+      <strong id="focus-value"></strong>
+      <p id="focus-description"></p>
+      <details id="focus-facts"><summary>Fakta planet</summary><p id="focus-fact"></p></details>
+    </div>
+    <div class="focus-pagination">
+      <button id="focus-before" aria-label="Info sebelumnya">←</button>
+      <span id="focus-count"></span>
+      <button id="focus-after" aria-label="Info berikutnya">→</button>
+    </div>
+  </aside>
+  <div class="focus-head">
+    <div class="focus-title" aria-live="polite"><small id="focus-number"></small><h2 id="focus-name"></h2></div>
+    <div class="focus-views">
+      <button id="focus-nav" title="Sembunyikan navbar" aria-label="Sembunyikan navbar" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18m-12 7 3-3 3 3"/></svg></button>
+      <button id="focus-shot" title="Unduh gambar PNG" aria-label="Unduh gambar PNG"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8h5l2-3h6l2 3h5v12H2Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+      <button id="focus-full" aria-label="Layar penuh" title="Layar penuh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </div>
+  <button id="fold-tools" aria-expanded="true" aria-controls="planet-tools">Kontrol</button>
+  <div class="focus-foot" id="planet-tools">
+    <section id="focus-guide-panel" aria-labelledby="focus-guide-title" hidden>
+      <div><strong id="focus-guide-title">Panduan kontrol</strong><button id="focus-hide-guide" aria-label="Tutup panduan">×</button></div>
+      <dl class="touch-guide">
+        <dt>Seret satu jari</dt><dd>Putar planet</dd>
+        <dt>Cubit dua jari</dt><dd>Atur zoom</dd>
+        <dt>Putar dua jari</dt><dd>Miringkan planet</dd>
+        <dt>Ketuk titik Info</dt><dd>Lihat detail</dd>
+      </dl>
+      <h3><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></svg>Mouse</h3>
+      <dl>
+        <dt>Klik kiri + seret</dt><dd>Putar planet</dd>
+        <dt><kbd>Shift</kbd> + seret</dt><dd>Miringkan planet</dd>
+        <dt>Gulir roda</dt><dd>Atur zoom</dd>
+        <dt>Klik dua kali</dt><dd>Zoom 1× / 2×</dd>
+      </dl>
+      <h3><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="5" width="22" height="14" rx="3"/><path d="M5 9h.1M9 9h.1M13 9h.1M17 9h.1M5 12h.1M9 12h.1M13 12h.1M17 12h.1M8 15h8"/></svg>Keyboard</h3>
+      <dl>
+        <dt><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></dt><dd>Putar planet</dd>
+        <dt><kbd>Q</kbd><kbd>E</kbd></dt><dd>Miringkan planet</dd>
+        <dt><kbd>+</kbd><kbd>−</kbd></dt><dd>Atur zoom</dd>
+        <dt><kbd>Spasi</kbd></dt><dd>Jeda / lanjutkan</dd>
+      </dl>
+      <p>Tahan Shift saat menekan tombol arah, Q, atau E untuk gerakan lebih kecil.</p>
+    </section>
+    <div id="focus-light-panel" hidden>
+      <label for="focus-angle">Arah cahaya</label>
+      <input id="focus-angle" type="range" min="-150" max="150" value="-45" step="5">
+      <output for="focus-angle" id="focus-deg">−45°</output>
+    </div>
+    <p id="focus-note" role="status"></p>
+    <div class="focus-tools" role="group" aria-label="Kontrol planet">
+      <div>
+        <button id="focus-play"></button>
+        <button id="focus-cinema" title="Mode sinematik" aria-label="Mode sinematik" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="m16 10 6-4v12l-6-4"/></svg></button>
+        <button id="focus-speed" aria-label="Kecepatan rotasi" title="Kecepatan rotasi">1×</button>
+        <button id="focus-guide" aria-label="Panduan kontrol" title="Panduan kontrol" aria-expanded="false" aria-controls="focus-guide-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.4 12 14M12 17v.1"/></svg><span>Panduan</span></button>
+      </div>
+      <div>
+        <button id="focus-axis" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="m7 22 10-20"/></svg>Sumbu</button>
+        <button id="focus-equator" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="11" ry="3"/></svg>Khatulistiwa</button>
+        <button id="focus-light" aria-expanded="false" aria-controls="focus-light-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg>Cahaya</button>
+        <button id="focus-info" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-3v-.3"/></svg>Info</button>
+      </div>
+      <div>
+        <button id="focus-out" aria-label="Perkecil">−</button>
+        <output id="focus-zoom">100%</output>
+        <button id="focus-in" aria-label="Perbesar">+</button>
+        <button id="focus-reset" title="Atur ulang" aria-label="Atur ulang tampilan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v6h6M4 11a8 8 0 1 1 2 7"/></svg></button>
+      </div>
+    </div>
+  </div>
+</main>
+<div class="hint">Seret untuk memutar planet atau ganti planet dengan tombol ← →</div>
 <div class="pick" id="pick" role="group" aria-label="Pilih planet"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
-<script src="js/vendor/three.r128.min.js"></script>
+
 <script src="js/history-readings.js"></script>
 <script src="js/quiz-bank.js"></script>
 <script src="js/vendor/supabase-2.121.0.js"></script>
 <script src="js/account.js"></script>
+<script src="js/focus.js"></script>
+<script src="js/lab.js"></script>
+<script src="js/lab-probe.js"></script>
+<script src="js/experiments.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
