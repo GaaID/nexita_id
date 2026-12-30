@@ -14,7 +14,8 @@
 .cloud #amf small {text-align:center;font-size:.79rem}
 .cloud #amf .wide,.cloud #amf .fl {margin:0}
 .cloud #amf .wide {min-height:46px;justify-content:center}
-.cloud #amf .google-login {background:#ffffff08;border-color:#ffffff38}
+.cloud #amf .google-login img {width:20px;height:auto;flex:none}
+.cloud #amf .google-login {display:flex;align-items:center;gap:.65rem;background:#ffffff08;border-color:#ffffff38}
 .cloud #amf .google-login:hover {background:#ffffff14}
 .cloud #amf #aerr {color:#ffb29f;font-size:.83rem}
 .cloud #aerr:empty {display:none}

@@ -1492,12 +1492,14 @@ const navigationType=performance.getEntriesByType("navigation")[0]?.type;
 const reloading=navigationType==="reload";
 const authReturn=new URLSearchParams(location.search);
 const fromGoogle=authReturn.has("code")||authReturn.has("error");
+const returnView=fromGoogle ? NexitaAccount.consumeReturnView() : null;
 const replayIntro=reloading && history.state?.replayIntro===true;
-const resumeIntro=reloading && !fromGoogle && !replayIntro && history.state?.welcomeOpen===true;
+const resumeIntro=fromGoogle ? returnView?.welcomeOpen===true
+  : reloading && !replayIntro && history.state?.welcomeOpen===true;
 const homeEntry=!location.hash || location.hash==="#beranda";
 const showIntro=resumeIntro || replayIntro || (homeEntry && !fromGoogle && !reloading && navigationType!=="back_forward");
 if(showIntro){
-  let returning=resumeIntro && history.state.returningVisitor;
+  let returning=resumeIntro && (returnView || history.state).returningVisitor;
   try{
     if(!resumeIntro)returning=!!localStorage.getItem("nx-intro-seen");
     localStorage.setItem("nx-intro-seen","1");
@@ -2208,7 +2210,6 @@ const accountUI = {
     refreshAccountViews();
     yrs=0;
     if(wasOpen){
-      if($("ws")&&!wdone)wfin();
       toast("Selamat datang, "+user.name);
     }
   },
@@ -2275,7 +2276,7 @@ function renderOnline(){
       <label class="fl"><span>Kode verifikasi</span>
       <input id="aotp" type="text" required autocomplete="one-time-code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="000000"></label>`:`
       <p>Simpan progres dan lanjutkan belajar di perangkat lain.</p>
-      <button type="button" class="ghost wide google-login" data-login="google">Lanjutkan dengan Google</button>
+      <button type="button" class="ghost wide google-login" data-login="google"><img src="assets/google-g.png" width="20" height="20" alt=""><span>Lanjutkan dengan Google</span></button>
       <div class="auth-divider">atau</div>
       ${fld("ae","Alamat email","email","email","nama@email.com",amOpts.email)}`}
       <p id="aerr" role="alert"></p>
@@ -2709,7 +2710,7 @@ const tour=createNexitaTour({
     if(pageAnimations.length)await Promise.allSettled(pageAnimations.map(a=>a.finished));
   }
 });
-account=window.NexitaAccount(accountUI);
+account=window.NexitaAccount(accountUI,returnView);
 const restored=resumeView();
 route();
 

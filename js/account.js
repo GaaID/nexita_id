@@ -1,17 +1,13 @@
 /* Supabase JS 2.121.0. Only authenticated accounts persist progress. */
-window.NexitaAccount = function (ui) {
+window.NexitaAccount = function (ui, returnView) {
   let client, current, generation = 0, pendingId;
   const table = "nexita_progress";
   const callback = new URL(location.href);
-  const returnPage = "nx-return-page";
+
   const returning = callback.searchParams.has("code") || callback.searchParams.has("error");
   // Restore the original route before the first render, including the home page.
   if (returning) {
-    let hash = "#beranda";
-    try {
-      hash = sessionStorage.getItem(returnPage) || hash;
-      sessionStorage.removeItem(returnPage);
-    } catch {}
+    const hash = returnView?.hash || "#beranda";
     history.replaceState(history.state, "", location.pathname + hash);
   }
 
@@ -199,7 +195,11 @@ window.NexitaAccount = function (ui) {
       if (!client) throw Error("Layanan akun online belum tersedia. Kamu tetap bisa menjelajah sebagai tamu.");
       let result;
       if (method === "google") {
-        sessionStorage.setItem(returnPage, location.hash || "#beranda");
+        sessionStorage.setItem("nx-return-page", JSON.stringify({
+          hash: location.hash || "#beranda",
+          welcomeOpen: history.state?.welcomeOpen === true,
+          returningVisitor: history.state?.returningVisitor === true
+        }));
         result = await client.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}});
       } else if (method === "send") {
         result = await client.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
@@ -218,4 +218,16 @@ window.NexitaAccount = function (ui) {
       if (error) ui.notice("Gagal keluar. Periksa koneksi dan coba lagi.");
     }
   };
+};
+
+// Read once before the welcome screen is mounted or removed.
+window.NexitaAccount.consumeReturnView = function () {
+  try {
+    const saved = sessionStorage.getItem("nx-return-page");
+    sessionStorage.removeItem("nx-return-page");
+    if (saved?.startsWith("#")) return {hash:saved};
+    const view = JSON.parse(saved);
+    if (typeof view?.hash === "string" && view.hash.startsWith("#")) return view;
+  } catch {}
+  return null;
 };
