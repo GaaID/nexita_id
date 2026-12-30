@@ -2,7 +2,7 @@
 
 NEXITA adalah aplikasi web belajar astronomi dalam Bahasa Indonesia dan Inggris. Pelajar bisa menjelajahi delapan planet, mencoba eksperimen, dan menguji pemahaman lewat kuis dan misi. Aplikasi dapat digunakan di desktop, tablet, dan ponsel.
 
-[Buka NEXITA](https://www.nexita.my.id/) · [Jalankan secara lokal](#menjalankan-secara-lokal) · [Panduan akun](AKUN.md)
+[Buka NEXITA](https://www.nexita.my.id/) · [Jalankan secara lokal](#menjalankan-secara-lokal)
 
 ## Mulai menjelajah
 
@@ -56,7 +56,7 @@ Server statis tidak menjalankan fungsi `/api/account-config`. Untuk menguji logi
 ### Fitur online dengan Supabase dan Vercel
 
 1. Siapkan proyek Supabase. Untuk basis data baru, jalankan migrasi di bawah secara berurutan melalui SQL Editor. Untuk proyek yang sudah berjalan, periksa migrasi yang sudah diterapkan sebelum menjalankan sisanya.
-2. Aktifkan Google OAuth dan OTP email **6 digit**. Sesuaikan URL pengalihan dengan alamat aplikasi. Ikuti [panduan autentikasi dan SMTP](AKUN.md) dan gunakan [template OTP](supabase/templates/otp.html) untuk email pendaftaran dan masuk.
+2. Aktifkan Google OAuth dan OTP email **6 digit**. Sesuaikan URL pengalihan dengan alamat aplikasi dan gunakan [template OTP](supabase/templates/otp.html) untuk email pendaftaran dan masuk.
 3. Tautkan folder proyek ke Vercel. Isi kedua variabel berikut untuk lingkungan yang digunakan, termasuk **Development** untuk pengujian lokal.
 4. Dengan Vercel CLI terpasang, jalankan `vercel dev` dan buka alamat yang ditampilkan di terminal. Untuk pengujian lokal, pastikan alamat tersebut terdaftar di konfigurasi pengalihan Supabase.
 
