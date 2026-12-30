@@ -1,4 +1,4 @@
-/* Supabase JS 2.121.0. Account data stays separate from legacy browser profiles. */
+/* Supabase JS 2.121.0. Only authenticated accounts persist progress. */
 window.NexitaAccount = function (ui) {
   let client, current, generation = 0, pendingId;
   const table = "nexita_progress";
@@ -59,7 +59,15 @@ window.NexitaAccount = function (ui) {
       current = {id:user.id, name, email:user.email, created:user.created_at, revision:data?.revision || 0};
       const photo=user.user_metadata?.avatar_url || user.user_metadata?.picture;
       if (typeof photo==="string" && /^https:\/\/lh\d+\.googleusercontent\.com\//i.test(photo)) current.photo=photo;
-      ui.enter(current, data?.progress);
+      const active=current;
+      ui.enter(active, data?.progress);
+      try {
+        const profile=await NexitaProfile.load(client,active);
+        if(current===active) ui.profile(profile);
+        else NexitaProfile.release(profile?.photo);
+      } catch {
+        if(current===active) ui.profileError();
+      }
     } catch {
       if (ticket === generation) {
         ui.notice("Progres online belum dimuat. Periksa koneksi dan muat ulang halaman.");
@@ -121,9 +129,49 @@ window.NexitaAccount = function (ui) {
       e.returnValue = true;
     }
   });
+  let guestId;
+  function guestSender(){
+    const key="nx-feedback-guest";
+    try{guestId ||= localStorage.getItem(key)}catch{}
+    if(!guestId){
+      guestId=crypto.randomUUID();
+      try{localStorage.setItem(key,guestId)}catch{}
+    }
+    return guestId;
+  }
   const ready = start();
   return {
     save,
+    async feedback(category,message,userId){
+      await ready;
+      if(!client)throw Error("Offline");
+      const {data:auth,error:sessionError}=await client.auth.getSession();
+      if(sessionError||auth.session?.user.id!==userId)return "session_changed";
+      const {data,error}=await client.rpc("submit_nexita_feedback",{
+        p_category:category,p_message:message,p_guest:userId?null:guestSender()
+      }).abortSignal(AbortSignal.timeout(15000));
+      if(error)throw error;
+      return data;
+    },
+    async rankings(){
+      await ready;
+      if(!client)throw Error("Offline");
+      const {data,error}=await client.rpc("nexita_rankings");
+      if(error)throw error;
+      return data;
+    },
+    async rankingPhoto(path){
+      const {data,error}=await client.storage.from("nexita-avatars").download(path);
+      if(error)throw error;
+      return data;
+    },
+    async setRanked(id,ranked){
+      if(current?.id!==id)throw Error("Sign in required");
+      const {data,error}=await client.from("nexita_profiles").update({ranked})
+        .eq("user_id",id).select("ranked").single();
+      if(error)throw error;
+      return data.ranked;
+    },
     get conflict(){ return !!current?.conflict; },
     async reconcile() {
       const account=current;
@@ -143,9 +191,8 @@ window.NexitaAccount = function (ui) {
         flush(account);
       }
     },
-    async rename(name) {
-      const {error}=await client.auth.updateUser({data:{display_name:name}});
-      if (error) throw Error("Nama belum tersimpan. Periksa koneksi lalu coba lagi.");
+    editProfile(user,onSave){
+      if(current?.id===user.id) NexitaProfile.edit(client,user,onSave);
     },
     async login(method,email,token) {
       await ready;
@@ -166,7 +213,7 @@ window.NexitaAccount = function (ui) {
     },
     async logout() {
       if (current && (current.next || current.busy || current.conflict) &&
-          !confirm("Progres terakhir belum tersimpan. Tetap keluar dan abaikan perubahan?")) return;
+          !confirm(NexitaLanguage.text("Progres terakhir belum tersimpan. Tetap keluar dan abaikan perubahan?"))) return;
       const {error} = await client.auth.signOut({scope:"local"});
       if (error) ui.notice("Gagal keluar. Periksa koneksi dan coba lagi.");
     }

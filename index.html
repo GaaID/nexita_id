@@ -70,6 +70,7 @@ globalThis.tailwind.config = {
 <link rel="stylesheet" href="css/focus.css">
 <link rel="stylesheet" href="css/lab.css">
 <link rel="stylesheet" href="css/adaptive.css">
+<link rel="stylesheet" href="css/tour.css">
 <link rel="icon" href="logo.png" type="image/png">
 </head>
 <body class="ld">
@@ -81,7 +82,7 @@ globalThis.tailwind.config = {
   </div>
   <div class="wlw" aria-hidden="true"><div class="wl" id="wl"><span class="wlg" id="wlg"></span><span class="wtx" id="wtx"></span></div></div>
   <div class="wcn" id="wc" hidden>
-    <div class="wbar wi"><button class="wpill" id="wsg">Masuk</button></div>
+    <div class="wbar wi"><div class="lang-switch"></div><button class="wpill" id="wsg">Masuk</button></div>
     <section class="whero">
       <div class="wmain">
         <h2 class="wh"><span class="wln"><span class="wl1">Jelajahi tata surya,</span></span><span class="wln"><span class="wl2">belajar seperti penjelajah.</span></span></h2>
@@ -89,83 +90,82 @@ globalThis.tailwind.config = {
         <div class="wacts wi"><button class="wcta" id="wgo"><span>Mulai</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="wgreet" id="wgreet"></span></div>
       </div>
       <div class="wtr wi"><div class="wtl"><i><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="currentColor"/><ellipse cx="12" cy="12" rx="10" ry="3.6" transform="rotate(-24 12 12)" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></i><i><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3l2.4 5.6 6 .5-4.6 4 1.4 5.9L12 15.9 6.8 19l1.4-5.9-4.6-4 6-.5z" fill="currentColor"/></svg></i></div><div><span class="wlb">Isi misi</span><b>8 planet, 6 materi, simulasi orbit</b></div></div>
+      <span class="w-scroll wi"><span>Gulir lebih lanjut</span><svg aria-hidden="true" viewBox="0 0 20 12"><path d="m3 2 7 7 7-7"/></svg></span>
     </section>
 
-    <section class="wsec wshowcase" aria-label="Tentang NEXITA">
-      <div class="wshowcase-copy">
-        <span class="wtag w-fade">Tentang NEXITA</span>
-        <h3 class="wsec-title w-split">Belajar tata surya terasa nyata, ringan, dan terarah.</h3>
-        <p class="wsec-desc w-fade">NEXITA dirancang sebagai ruang eksplorasi astronomi berbasis web. Tanpa instalasi rumit, kamu bisa memutar planet 3D, menghitung berat badan di planet lain, hingga menguji pemahaman lewat misi dan kuis.</p>
-        <div class="wstats w-fade">
-          <div class="wstat"><b>8</b><span>Planet 3D Interaktif</span></div>
-          <div class="wstat"><b>6</b><span>Materi &amp; Kuis</span></div>
-          <div class="wstat"><b>9</b><span>Misi Sejarah Antariksa</span></div>
-        </div>
+    <section class="wsec w-pair w-about">
+      <div class="w-fade">
+        <span class="wtag">Tentang NEXITA</span>
+        <h3 class="wsec-title w-split">Pernah penasaran dengan dunia di luar Bumi?</h3>
+        <p class="wsec-desc">Lihat cincin Saturnus. Dari jauh, bentuknya terlihat utuh. Padahal, cincin itu tersusun dari banyak sekali potongan es dan batu.</p>
+        <p class="wsec-desc">Di NEXITA, kamu bisa mulai dari hal kecil yang bikin penasaran. Amati satu planet, bandingkan dengan yang lain, lalu coba sendiri lewat simulasi.</p>
       </div>
-      <div class="wplanet-stage w-fade" aria-hidden="true">
-        <div class="wplanet-halo"></div>
-        <div class="wplanet-orb" id="wplanet-orb">
-          <img src="assets/saturn.png" alt="Planet Saturnus" class="wplanet-img">
-        </div>
-      </div>
+      <div id="wplanet-orb" aria-hidden="true"><img src="assets/flat/saturnus.webp" alt=""></div>
     </section>
 
-    <section class="wsec worbit-sec" aria-label="Pengenalan fitur dan halaman orbit">
-      <div class="worbit-hd">
-        <span class="wtag w-fade">Pratinjau Fitur</span>
-        <h3 class="wsec-title w-split">Amati lintasan orbit dan jelajahi semua ruang belajar.</h3>
-      </div>
-
-      <div class="worbit-stage w-fade">
-        <div class="worbit-radar" aria-hidden="true">
-          <div class="wsun"></div>
-          <div class="wring wr1" data-wo="0"><span class="wp-dot wp1"></span></div>
-          <div class="wring wr2" data-wo="1"><span class="wp-dot wp2"></span></div>
-          <div class="wring wr3 is-active" data-wo="2"><span class="wp-dot wp3"></span></div>
-          <div class="wring wr4" data-wo="3"><span class="wp-dot wp4"></span></div>
-          <div class="wring wr5" data-wo="4"><span class="wp-dot wp5"></span></div>
-        </div>
-
-        <div class="worbit-info">
-          <div class="worbit-chips" role="group" aria-label="Pilih planet pratinjau orbit">
-            <button type="button" class="wo-chip" data-wo="0">Merkurius</button>
-            <button type="button" class="wo-chip" data-wo="1">Venus</button>
-            <button type="button" class="wo-chip is-active" data-wo="2">Bumi</button>
-            <button type="button" class="wo-chip" data-wo="3">Mars</button>
-            <button type="button" class="wo-chip" data-wo="4">Jupiter</button>
-          </div>
-          <div class="worbit-readout">
-            <span class="wtag" id="wo-tag">Planet 03 &bull; 1,00 SA</span>
-            <h4 id="wo-name">Bumi</h4>
-            <p id="wo-desc">Orbit stabil di zona layak huni dengan satu siklus penuh mengelilingi Matahari.</p>
-            <dl class="worbit-dl">
-              <div><dt>Kecepatan Orbit</dt><dd id="wo-vel">29,8 km/s</dd></div>
-              <div><dt>Periode Tahun</dt><dd id="wo-per">365,2 hari</dd></div>
-            </dl>
-          </div>
+    <section class="wsec w-worlds">
+      <h3 class="wsec-title w-split">Delapan planet. Delapan dunia berbeda.</h3>
+      <p class="wsec-desc">Pilih planet untuk menemukan satu fakta unik.</p>
+      <div class="w-pair w-fade">
+        <div class="w-globe"><img id="w-world-img" alt="" src="assets/flat/bumi.webp"></div>
+        <div aria-live="polite" aria-atomic="true" id="w-world-info">
+          <span class="wtag" id="w-world-no"></span><h4 id="w-world-name"></h4>
+          <p class="wsec-desc" id="w-world-fact"></p>
+          <dl><div><dt>Diameter</dt><dd id="w-world-size"></dd></div><div><dt>Lama setahun</dt><dd id="w-world-year"></dd></div></dl>
         </div>
       </div>
+      <div id="w-world-list" role="group" aria-label="Pilih planet"></div>
+    </section>
 
-      <div class="wcards">
-        <article class="wcard w-fade">
-          <div class="wcard-num">01</div>
-          <h4>Planet 3D &amp; Banding</h4>
-          <p>Putar 8 planet 3D di Beranda, hitung berat badanmu, kirim sinyal cahaya, dan bandingkan dua planet dalam skala asli.</p>
-        </article>
-        <article class="wcard w-fade">
-          <div class="wcard-num">02</div>
-          <h4>Belajar &amp; Kuis</h4>
-          <p>Enam materi lengkap dengan mode baca mendalam, video pembelajaran, cek pemahaman, dan kuis acak ber-XP.</p>
-        </article>
-        <article class="wcard w-fade">
-          <div class="wcard-num">03</div>
-          <h4>Lab &amp; Misi Sejarah</h4>
-          <p>Rancang panel surya wahana, simulasikan gerhana Matahari, dan telusuri 9 tonggak sejarah eksplorasi antariksa.</p>
-        </article>
+    <section class="wsec">
+      <span class="wtag">Fitur NEXITA</span>
+      <h3 class="wsec-title w-split">Temukan cara belajarmu</h3>
+      <div class="w-ways">
+          <div class="w-fade"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 .01 0M16 8l-2.5 5.5L8 16l2.5-5.5Z"/></svg><h4>Eksplorasi</h4><p>Putar planet dan temukan cerita di balik titik-titik di permukaannya.</p></div>
+          <div class="w-fade"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M19 9a8 8 0 1 0 1 5M5 12C-9 26 30 10 21 7"/></svg><h4>Orbit</h4><p>Percepat waktu. Berapa kali Merkurius mengitari Matahari dalam satu tahun Bumi?</p></div>
+          <div class="w-fade"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 9a3 3 0 1 0 .01 6A3 3 0 0 0 5 9M16 6a6 6 0 1 0 .01 12A6 6 0 0 0 16 6"/></svg><h4>Banding</h4><p>Letakkan Bumi di sebelah Jupiter, lalu lihat keduanya dalam skala asli.</p></div>
+          <div class="w-fade"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3h8M10 3v7L4 20q0 1 1 1h14q1 0 1-1l-6-10V3M8 14h8"/></svg><h4>Lab</h4><p>Geser Bulan di depan Matahari. Bisakah kamu membuat gerhana cincin?</p></div>
+          <div class="w-fade"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 .01 0M9 9a3 3 0 1 1 5 2l-2 2v1M12 17v.3"/></svg><h4>Kuis</h4><p>Pilih tingkat kesulitan dan cari tahu alasan di balik setiap jawaban.</p></div>
+          <div class="w-fade"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 3 21l9-5 9 5Z M12 16V9"/></svg><h4>Komando</h4><p>Pimpin kru menuju Mars. Saat persediaan menipis, apa yang kamu dahulukan?</p></div>
       </div>
     </section>
 
-    <footer class="wfooter w-fade" aria-label="Footer NEXITA">
+    <section class="wsec w-pair w-question">
+      <div><span class="wtag">Tantangan singkat</span>
+        <h3 class="wsec-title w-split">Planet mana yang paling panas?</h3>
+        <p class="wsec-desc">Coba tebak dulu. Kamu bisa menjawab tanpa masuk.</p>
+      </div>
+      <div class="w-fade">
+        <div id="w-answers" role="group" aria-label="Pilihan jawaban">
+          <button type="button" data-id="0"><span>A</span> Merkurius</button>
+          <button type="button" data-id="1"><span>B</span> Venus</button>
+          <button type="button" data-id="3"><span>C</span> Mars</button>
+        </div>
+        <p role="status" id="w-explain"></p>
+      </div>
+    </section>
+
+    <section class="wsec w-pair w-progress">
+      <div><span class="wtag">Misi dan penghargaan</span>
+        <h3 class="wsec-title w-split">Apa yang bisa kamu raih?</h3>
+        <p class="wsec-desc">Masuk untuk menyimpan progresmu. Selesaikan misi, kumpulkan XP, dan raih lencana pertamamu. Setiap 150 XP, kamu naik satu level.</p>
+        <p class="wsec-desc">Kalau ingin melihat posisimu di antara penjelajah lain, kamu bisa ikut papan peringkat.</p>
+      </div>
+      <div class="w-fade w-example">
+        <span class="wtag">Contoh progres</span>
+        <div><strong>Level 1</strong><span>100 / 150 XP</span></div>
+        <div class="w-meter"><i></i></div>
+        <div class="w-award"><i id="w-medal" aria-hidden="true"></i><div><strong>Lencana Penjelajah</strong><p>Selesaikan satu materi untuk mendapatkannya.</p></div></div>
+      </div>
+    </section>
+
+    <section class="wsec w-end">
+      <div class="w-fade"><h3 class="wsec-title w-split">Siap menjelajah?</h3>
+        <button type="button" class="wcta" id="w-start"><span>Mulai menjelajah</span><span aria-hidden="true">→</span></button>
+      </div>
+    </section>
+
+    <footer class="wfooter" aria-label="Footer NEXITA">
       <div class="wfcard">
         <div class="wfcard-bg" aria-hidden="true"></div>
         <div class="wfin">
@@ -175,15 +175,25 @@ globalThis.tailwind.config = {
               <p>Platform edukasi tata surya interaktif dengan planet 3D, simulasi orbit, dan misi antariksa.</p>
             </div>
             <div class="wfdiv" aria-hidden="true"></div>
-            <div class="wfnews">
-              <h4>Gabung Buletin Kosmos</h4>
-              <p>Dapatkan ringkasan materi astronomi, fakta planet, dan pembaruan misi setiap minggu.</p>
-              <form class="wfform" id="wfform" novalidate>
-                <label class="wfinput">
-                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3 7l9 6 9-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  <input type="email" id="wfemail" placeholder="Masukkan email kamu" autocomplete="email" aria-label="Alamat email">
-                </label>
-                <button type="submit" class="wfsub"><span>Berlangganan</span><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 8h9M8.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div class="wf-feedback">
+              <h4>Bantu NEXITA berkembang</h4>
+              <p>Apa yang kamu suka? Apa yang bisa kami perbaiki?</p>
+              <form id="feedback-form">
+                <fieldset aria-label="Jenis masukan">
+                  <label><input type="radio" name="category" value="idea" checked><span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 18h6M10 21h4M8 15c0-3-3-3-3-7a7 7 0 0 1 14 0c0 4-3 4-3 7Z"/></svg>Saran &amp; ide</span></label>
+                  <label><input type="radio" name="category" value="bug" ><span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 8h10v7a5 5 0 0 1-10 0ZM9 8V5h6v3M7 10 3 7m4 7H3m4 3-4 3m14-10 4-3m-4 7h4m-4 3 4 3M12 12v8"/></svg>Bug</span></label>
+                  <label><input type="radio" name="category" value="critique" ><span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 4h16v13H9l-5 4ZM8 9h8m-8 4h5"/></svg>Kritik</span></label>
+                  <label><input type="radio" name="category" value="praise" ><span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 21 4 13C-3 5 7-2 12 6c5-8 15-1 8 7Z"/></svg>Apresiasi</span></label>
+                </fieldset>
+                <div class="feedback-editor">
+                  <textarea name="message" aria-label="Pesan" maxlength="1000" rows="3" placeholder="Ceritakan pengalamanmu di sini…" required></textarea>
+                  <span id="feedback-count" translate="no">0 / 1000</span>
+                </div>
+                <div class="feedback-actions">
+                  <small id="feedback-identity">Dikirim secara anonim</small>
+                  <button class="wfsub" type="submit"><span>Kirim masukan</span><span aria-hidden="true">→</span></button>
+                </div>
+                <p role="status" id="feedback-status"></p>
               </form>
               <p class="wfmsg" id="wfmsg" role="status" aria-live="polite"></p>
             </div>
@@ -213,7 +223,7 @@ globalThis.tailwind.config = {
     <span class="sep" aria-hidden="true"></span>
     <div class="acts">
       <div class="cnt" id="cnt" hidden></div>
-      <a class="xpc" id="xpc" href="#profil" aria-label="Level dan XP">Lv 1</a>
+      <a class="xpc" id="xpc" hidden href="#profil" aria-label="Level dan XP">Lv 1</a>
       <button class="gear" id="sgn">Masuk</button><a class="pcta" href="#belajar">Mulai belajar<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       <button class="gear sbbtn" id="mb" aria-label="Buka sidebar menu lainnya" aria-expanded="false" aria-controls="rside"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Lainnya</span></button>
       <button class="burger" id="bg" aria-label="Buka menu" aria-expanded="false" aria-controls="rside"><i></i><i></i><i></i></button>
@@ -286,8 +296,13 @@ globalThis.tailwind.config = {
 
 <main class="pg" data-page="misi" hidden>
   <div class="mission-page">
-    <header class="mission-heading"><div><span class="eyebrow">Misi &amp; Sejarah Antariksa</span><h2 class="pt">Misi Penjelajahan</h2><p class="ps">Selesaikan target eksplorasi berbasis sejarah misi antariksa nyata untuk mengumpulkan XP tambahan.</p></div><div class="mission-summary"><div><span>Total misi selesai</span><b id="mission-count">0/5 misi</b></div><i><span id="mission-progress"></span></i></div></header>
-    <div class="mission-filters" role="group" aria-label="Filter status misi"><button type="button" data-mfilter="all" aria-selected="true">Semua (5)</button><button type="button" data-mfilter="active" aria-selected="false">Tersedia</button><button type="button" data-mfilter="completed" aria-selected="false">Selesai</button><button type="button" data-mfilter="locked" aria-selected="false">Terkunci</button><button type="button" class="mission-timeline-toggle" id="mission-timeline-toggle">Buka linimasa sejarah</button></div>
+    <header class="mission-heading"><div><span class="eyebrow">Misi &amp; Sejarah Antariksa</span><h2 class="pt">Misi Penjelajahan</h2><p class="ps">Selesaikan target eksplorasi berbasis sejarah misi antariksa nyata untuk mengumpulkan XP tambahan.</p></div><div class="mission-summary"><div><span>Total misi selesai</span><b id="mission-count">0/10 misi</b></div><i><span id="mission-progress"></span></i></div></header>
+    <div class="mission-filters" role="group" aria-label="Filter status misi"><button type="button" data-mfilter="all" aria-selected="true">Semua (10)</button><button type="button" data-mfilter="active" aria-selected="false">Tersedia</button><button type="button" data-mfilter="completed" aria-selected="false">Selesai</button><button type="button" data-mfilter="locked" aria-selected="false">Terkunci</button><button type="button" class="mission-timeline-toggle" id="mission-timeline-toggle">Buka linimasa sejarah</button></div>
+    <div class="mission-tools">
+      <label class="mission-search-label" for="mission-search"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="mission-search" type="search" aria-label="Cari misi" placeholder="Cari misi" autocomplete="off"></label>
+      <div class="mission-difficulty-filter"><span>Tingkat kesulitan</span><div class="mission-filters" role="group" aria-label="Filter tingkat kesulitan"><button type="button" data-mdifficulty="all" aria-pressed="true">Semua</button><button type="button" data-mdifficulty="Mudah" aria-pressed="false">Mudah</button><button type="button" data-mdifficulty="Sedang" aria-pressed="false">Sedang</button><button type="button" data-mdifficulty="Sulit" aria-pressed="false">Sulit</button></div></div>
+      <p class="mission-result-count" id="mission-results" role="status"></p>
+    </div>
     <section id="mission-cards" class="mission-cards" aria-live="polite"></section>
   </div>
 </main>
@@ -307,7 +322,7 @@ globalThis.tailwind.config = {
   <section id="quiz-setup" aria-labelledby="quiz-welcome">
     <span class="eyebrow">Kuis astronomi</span>
     <h2 id="quiz-welcome" tabindex="-1">Pilih tingkat kesulitan</h2>
-    <p>5 soal per sesi · 15 XP per jawaban benar · Bonus 30 XP untuk skor sempurna</p>
+    <p id="quiz-notice">5 soal per sesi · 15 XP per jawaban benar · Bonus 30 XP untuk skor sempurna</p>
     <form id="quiz-launch">
       <div id="quiz-levels" role="radiogroup" aria-labelledby="quiz-welcome"></div>
       <div class="quiz-actions">
@@ -373,44 +388,27 @@ globalThis.tailwind.config = {
 </main>
 
 <main class="pg" data-page="tentang" hidden>
-  <span class="eyebrow">Riset &amp; Dampak Pendidikan</span>
-  <h2 class="pt">Dasar Riset NEXITA</h2>
-  <p class="ps">Bagaimana teknologi web ringan bisa membantu pelajar Indonesia mempelajari astronomi? Telusuri temuan, rancangan fitur, dan rencana pengujian NEXITA.</p>
-  <div class="ab">
-    <article class="card"><h3>Latar Belakang Pendidikan</h3><p>Indonesia sedang membangun kapasitas riset antariksa, misalnya Observatorium Nasional Timau di Nusa Tenggara Timur dengan teleskop optik berdiameter 3,8 meter <a class="citation" href="#ref-10" aria-label="Sumber 10">[10]</a><a class="citation" href="#ref-11" aria-label="Sumber 11">[11]</a>. Namun kesempatan pelajar untuk benar-benar memahami tata surya masih timpang: literasi sains yang rendah, fasilitas astronomi publik yang terbatas, dan akses internet yang belum merata. NEXITA mencoba menjawabnya dengan teknologi web yang ringan, bisa dibuka siapa saja, dan dirancang inklusif.</p></article>
-    <article class="card"><h3>Tantangan Pendidikan Astronomi</h3><p>Kami tidak menemukan survei nasional tentang seberapa banyak warga Indonesia mengenal konsep tata surya. Karena itu NEXITA tidak mengklaim bahwa "rata-rata warga belum tahu" sesuatu. Kesenjangan pengetahuan ini yang akan kami ukur sendiri lewat uji coba pada rencana riset di bawah.</p></article>
-    <h3 class="wide research-title">Data &amp; Statistik Riset</h3>
-    <div class="ab-stats wide">
-      <article class="card"><div><div class="nm2">383</div><h3>Skor sains PISA 2022</h3><p>Terpaut ~102 poin dari rata-rata global (turun 13 poin) <a class="citation" href="#ref-1" aria-label="Sumber 1">[1]</a><a class="citation" href="#ref-2" aria-label="Sumber 2">[2]</a>. Mengukur literasi sains umum siswa usia 15 tahun.</p><span class="tg tgs">Bukti sedang: ringkasan media</span></div></article>
-      <article class="card"><div><div class="nm2">80,66%</div><h3>Penetrasi internet 2025</h3><p>Sekitar 229,4 juta dari 284,4 juta penduduk; hampir 20% belum terhubung (survei APJII, 8.700 responden) <a class="citation" href="#ref-3" aria-label="Sumber 3">[3]</a><a class="citation" href="#ref-6" aria-label="Sumber 6">[6]</a>.</p><span class="tg tgs">Bukti sedang: survei APJII</span></div></article>
-      <article class="card"><div><div class="nm2">84,7% vs 69,3%</div><h3>Jawa vs Maluku &amp; Papua</h3><p>Selisih penetrasi internet antarwilayah masih terlihat jelas, sehingga akses belajar daring tidak merata <a class="citation" href="#ref-4" aria-label="Sumber 4">[4]</a><a class="citation" href="#ref-5" aria-label="Sumber 5">[5]</a>.</p><span class="tg tgs">Bukti sedang: survei APJII</span></div></article>
-      <article class="card"><div><div class="nm2">2 sesi/hari</div><h3>Kunjungan Obs. Bosscha</h3><p>Dibatasi 2 sesi/hari maks. 50 orang <a class="citation" href="#ref-7" aria-label="Sumber 7">[7]</a>. Fasilitas besar masih terpusat di segelintir kota besar <a class="citation" href="#ref-8" aria-label="Sumber 8">[8]</a><a class="citation" href="#ref-9" aria-label="Sumber 9">[9]</a>.</p><span class="tg tgl">Bukti lemah: artikel &amp; skripsi</span></div></article>
-    </div>
-    <article class="card wide"><h3>Bagaimana NEXITA Menjawab Tantangan Ini</h3><div class="research-map">
-      <div><b>Literasi sains rendah <a class="citation" href="#ref-1" aria-label="Sumber 1">[1]</a><a class="citation" href="#ref-2" aria-label="Sumber 2">[2]</a></b><span>Materi belajar terstruktur dengan cek pemahaman, kuis acak, serta XP, streak, dan lencana agar belajar menjadi rutin. Halaman: Belajar, Kuis, Profil.</span></div>
-      <div><b>Internet belum merata, hampir 20% belum terhubung <a class="citation" href="#ref-3" aria-label="Sumber 3">[3]</a><a class="citation" href="#ref-4" aria-label="Sumber 4">[4]</a><a class="citation" href="#ref-5" aria-label="Sumber 5">[5]</a><a class="citation" href="#ref-6" aria-label="Sumber 6">[6]</a></b><span>Satu halaman ringan, tekstur planet dibuat oleh kode (tanpa mengunduh gambar), Mode hemat tanpa 3D dan efek, dan progres tersimpan di perangkat. Batasan: koneksi tetap dibutuhkan untuk memuat halaman pertama kali, mode luring belum ada.</span></div>
-      <div><b>Fasilitas astronomi publik terbatas <a class="citation" href="#ref-7" aria-label="Sumber 7">[7]</a><a class="citation" href="#ref-8" aria-label="Sumber 8">[8]</a><a class="citation" href="#ref-9" aria-label="Sumber 9">[9]</a></b><span>Planet 3D yang bisa diputar, simulasi orbit delapan planet, dan simulasi misi antariksa. Halaman: Beranda, Orbit, Komando.</span></div>
-      <div><b>Pengguna beragam latar <a class="citation" href="#ref-4" aria-label="Sumber 4">[4]</a><a class="citation" href="#ref-5" aria-label="Sumber 5">[5]</a></b><span>Ukuran teks, kontras tinggi, dan dukungan keyboard di Pengaturan.</span></div>
-    </div></article>
-    <article class="card"><h3>Metode riset dan keterbatasan</h3><ul>
-      <li>Metode: riset pustaka (desk research) dengan pencarian web pada 21 Oktober 2026. Urutan keandalan: lembaga resmi atau survei nasional, lalu media nasional yang meliput rilis resmi, lalu publikasi mahasiswa. Tingkat bukti ditandai pada tiap temuan.</li>
-      <li>Angka PISA diambil dari ringkasan media atas rilis OECD, dan angka internet dari liputan media atas survei APJII. Untuk angka resmi, rujuk laporan aslinya.</li>
-      <li>Data fasilitas astronomi masih bersifat kualitatif dan belum berupa hitungan nasional.</li>
-      <li>Belum ada data pengguna NEXITA sendiri, sehingga dampak belum terbukti.</li></ul></article>
-    <article class="card"><h3>Rencana riset primer (belum dijalankan)</h3><ul>
-      <li>Merekrut 5 sampai 10 pelajar dari lebih dari satu sekolah.</li>
-      <li>Pra-uji: lima soal Kuis sebelum memakai NEXITA.</li>
-      <li>Sesi 20 menit memakai Belajar, Orbit, dan Kuis, sambil mencatat kendala yang muncul.</li>
-      <li>Pasca-uji: lima soal Kuis berbeda, lalu wawancara singkat. Hasilnya dilaporkan apa adanya, termasuk jika tidak ada peningkatan.</li></ul></article>
-    <article class="card"><h3>Sumber isi pembelajaran</h3><ul>
-      <li>Data planet: NASA Planetary Fact Sheet <a class="citation" href="#ref-12" aria-label="Sumber 12">[12]</a>. Jumlah bulan terus bertambah seiring penemuan baru.</li>
-      <li>Definisi planet dan status Pluto: <a class="citation" href="#ref-13" aria-label="Sumber 13">[13]</a>. Kerja sama ISS: <a class="citation" href="#ref-14" aria-label="Sumber 14">[14]</a>.</li>
-      <li>Sebutan bintang tradisi Jawa: <a class="citation" href="#ref-15" aria-label="Sumber 15">[15]</a><a class="citation" href="#ref-16" aria-label="Sumber 16">[16]</a><a class="citation" href="#ref-17" aria-label="Sumber 17">[17]</a><a class="citation" href="#ref-18" aria-label="Sumber 18">[18]</a>.</li>
-      <li>Tonggak misi, Hukum Kepler, satuan AU dan tahun cahaya: rujukan umum dari arsip badan antariksa dan buku teks, belum disertai tautan per butir.</li></ul></article>
-    <article class="card"><h3>Aset dan teknologi</h3><ul>
-      <li>Planet 3D menggunakan Three.js (lisensi MIT). Antarmuka menggunakan font Satoshi dari Indian Type Foundry / Fontshare.</li>
-      <li>Peta planet, awan, dan cincin berasal dari <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Beberapa peta diperkecil atau dikonversi formatnya. Warna dan pencahayaan disesuaikan untuk simulasi. Ikon planet merupakan ilustrasi yang dibuat dengan AI. Gambar Matahari dan wahana berasal dari referensi desain NEXITA. Materi dan arsip juga menampilkan gambar dari Wikimedia Commons.</li></ul></article>
-    <article class="card wide" id="sources"><h3>Sumber &amp; Daftar Pustaka</h3><p style="margin-bottom:.8rem">Diakses 21 Oktober 2026.</p><ol class="rf"><li id="ref-1" tabindex="-1"><a href="https://goodstats.id/article/mengulik-hasil-pisa-2022-indonesia-peringkat-naik-tapi-tren-penurunan-skor-berlanjut-m6XDt" target="_blank" rel="noopener noreferrer">GoodStats. Mengulik Hasil PISA 2022 Indonesia: Peringkat Naik, tapi Tren Penurunan Skor Berlanjut (merangkum rilis OECD).</a></li><li id="ref-2" tabindex="-1"><a href="https://ppg.kemdikbud.go.id/storage/Siaran%20Pers%20697%20-%20Peringkat%20Indonesia%20pada%20PISA%202022%20Naik%205-6%20Posisi%20Dibanding%202018.pdf" target="_blank" rel="noopener noreferrer">Kemendikbudristek. Siaran Pers 697: Peringkat Indonesia pada PISA 2022 Naik 5-6 Posisi Dibanding 2018.</a></li><li id="ref-3" tabindex="-1"><a href="https://inet.detik.com/telecommunication/d-8047759/survei-apjii-pengguna-internet-indonesia-2025-tembus-229-juta-jiwa" target="_blank" rel="noopener noreferrer">detikINET. Survei APJII: Pengguna Internet Indonesia 2025 Tembus 229 Juta Jiwa (sumber primer: survei.apjii.or.id).</a></li><li id="ref-4" tabindex="-1"><a href="https://selular.id/2025/08/apjii-penetrasi-internet-indonesia-capai-8066-di-2025/" target="_blank" rel="noopener noreferrer">Selular.ID. APJII: Penetrasi Internet Indonesia Capai 80,66% di 2025.</a></li><li id="ref-5" tabindex="-1"><a href="https://www.fortuneidn.com/tech/pengguna-internet-ri-tembus-80-persen-media-sosial-jadi-alasan-utama-00-6cmtl-rzv471/amp" target="_blank" rel="noopener noreferrer">Fortune Indonesia. Pengguna Internet RI Tembus 80 Persen, Media Sosial Jadi Alasan Utama.</a></li><li id="ref-6" tabindex="-1"><a href="https://teknologi.bisnis.com/read/20250806/101/1899997/data-apjii-pengguna-internet-di-indonesia-tembus-22943-juta-orang-pada-2025" target="_blank" rel="noopener noreferrer">Bisnis.com. Data APJII: Pengguna Internet di Indonesia Tembus 229,43 Juta Orang pada 2025.</a></li><li id="ref-7" tabindex="-1"><a href="https://www.detik.com/edu/detikpedia/d-6798190/mau-isi-liburan-dengan-wisata-edukasi-bosscha-bisa-jadi-pilihan/amp" target="_blank" rel="noopener noreferrer">detikEdu. Mau Isi Liburan dengan Wisata Edukasi, Bosscha Bisa Jadi Pilihan.</a></li><li id="ref-8" tabindex="-1"><a href="https://repository.ukdw.ac.id/9980/1/61200516_bab1_bab5_daftarpustaka.pdf" target="_blank" rel="noopener noreferrer">Tugas akhir mahasiswa UKDW. Perancangan Planetarium dan Observatorium di Kota Batu (bab 1).</a></li><li id="ref-9" tabindex="-1"><a href="https://dewey.petra.ac.id/digital/get-file/218992" target="_blank" rel="noopener noreferrer">Tugas akhir mahasiswa Universitas Kristen Petra. Kompleks planetarium dan observatorium.</a></li><li id="ref-10" tabindex="-1"><a href="https://inet.detik.com/science/d-6855120/spek-observatorium-timau-ntt-yang-bakal-jadi-teleskop-besar-dunia" target="_blank" rel="noopener noreferrer">detikINET. Spek Observatorium Timau NTT yang Bakal Jadi Teleskop Besar Dunia.</a></li><li id="ref-11" tabindex="-1"><a href="https://www.goodnewsfromindonesia.id/2024/02/05/observatorium-timau-stasiun-pengamat-luar-angkasa-di-ntt-yang-akan-dibuka-2024" target="_blank" rel="noopener noreferrer">Good News from Indonesia. Observatorium Timau, Stasiun Pengamat Luar Angkasa di NTT yang Akan Dibuka 2024.</a></li><li id="ref-12" tabindex="-1"><a href="https://nssdc.gsfc.nasa.gov/planetary/factsheet/index.html" target="_blank" rel="noopener noreferrer">NASA NSSDCA. Planetary Fact Sheet (data planet di NEXITA).</a></li><li id="ref-13" tabindex="-1"><a href="https://science.nasa.gov/solar-system/planets/what-is-a-planet" target="_blank" rel="noopener noreferrer">NASA Science. What is a Planet? (definisi IAU 2006, status Pluto).</a></li><li id="ref-14" tabindex="-1"><a href="https://en.wikipedia.org/wiki/International_Space_Station_program" target="_blank" rel="noopener noreferrer">Wikipedia. International Space Station program (kerja sama lima badan antariksa).</a></li><li id="ref-15" tabindex="-1"><a href="https://www.detik.com/jogja/budaya/d-7337799/mengenal-lintang-waluku-rasi-bintang-fenomenal-yang-menjadi-pranata-mangsa" target="_blank" rel="noopener noreferrer">detik.com. Mengenal Lintang Waluku, Rasi Bintang yang Menjadi Pranata Mangsa.</a></li><li id="ref-16" tabindex="-1"><a href="https://www.kompas.tv/saintek/598433/mengenal-gugus-bintang-pleiades-dalam-pandangan-sains-dan-budaya-jawa" target="_blank" rel="noopener noreferrer">Kompas TV. Mengenal Gugus Bintang Pleiades dalam Pandangan Sains dan Budaya Jawa.</a></li><li id="ref-17" tabindex="-1"><a href="https://cosmoquest.org/x/365daysofastronomy/2015/07/26/jul-26th-pleiades-and-javanese-culture" target="_blank" rel="noopener noreferrer">CosmoQuest. Pleiades and Javanese Culture.</a></li><li id="ref-18" tabindex="-1"><a href="https://repository.unmul.ac.id/bitstream/handle/123456789/11588/Modul%20Praktikum%20Pengamatan%20Benda%20Langit.pdf?sequence=1" target="_blank" rel="noopener noreferrer">Universitas Mulawarman. Modul Praktikum Pengamatan Benda Langit (Gubug Penceng).</a></li></ol></article>
+  <div class="about-nx">
+    <header class="about-intro">
+      <div><h2>Tentang NEXITA</h2>
+      <p>NEXITA adalah ruang belajar astronomi interaktif. Di sini kamu bisa mengamati delapan planet, membandingkan ukurannya, dan mencoba eksperimen langsung di browser.</p>
+      <a href="#belajar">Mulai belajar <span aria-hidden="true">→</span></a></div>
+      <img src="assets/flat/saturnus.webp" alt="" loading="lazy">
+    </header>
+    <section class="about-row"><h3>Mengapa NEXITA hadir?</h3><div><p>Coba bayangkan Bumi di sebelah Jupiter. Kalau keduanya digambar sama besar di buku, sulit menebak seberapa jauh perbedaan ukurannya. Padahal, gambar seperti itu justru memudahkan kita melihat detail masing-masing planet.</p><p>Di NEXITA, kamu bisa berganti sudut pandang. Buka Banding, pilih Bumi dan Jupiter, lalu ganti tampilan dari Seukuran ke Skala asli. Masih kelihatan jelas benua di Bumi?</p><a href="#banding">Coba bandingkan planet <span aria-hidden="true">→</span></a></div></section>
+    <section class="about-row"><h3>Tujuan kami</h3><div><p>Kami ingin kamu leluasa bertanya dan punya cara untuk mencari jawabannya sendiri. Kamu bisa mulai dari satu planet yang kamu suka, mengikuti materi dari awal, atau langsung mencoba sebuah eksperimen.</p><p>Kalau belajar bersama teman, coba buat tebakan masing-masing sebelum menjalankan simulasi. Setelah itu, ceritakan apa yang kamu lihat dan bagian mana yang membuatmu berubah pikiran.</p></div></section>
+<section class="about-planets"><h3>Planet mana yang bikin kamu penasaran?</h3><p>Pilih planet untuk melihatnya dari dekat di Eksplorasi.</p><div><a href="#eksplorasi/merkurius"><img loading="lazy" alt="" src="assets/flat/merkurius.webp"><span>Merkurius</span></a><a href="#eksplorasi/venus"><img loading="lazy" alt="" src="assets/flat/venus.webp"><span>Venus</span></a><a href="#eksplorasi/bumi"><img loading="lazy" alt="" src="assets/flat/bumi.webp"><span>Bumi</span></a><a href="#eksplorasi/mars"><img loading="lazy" alt="" src="assets/flat/mars.webp"><span>Mars</span></a><a href="#eksplorasi/jupiter"><img loading="lazy" alt="" src="assets/flat/jupiter.webp"><span>Jupiter</span></a><a href="#eksplorasi/saturnus"><img loading="lazy" alt="" src="assets/flat/saturnus.webp"><span>Saturnus</span></a><a href="#eksplorasi/uranus"><img loading="lazy" alt="" src="assets/flat/uranus.webp"><span>Uranus</span></a><a href="#eksplorasi/neptunus"><img loading="lazy" alt="" src="assets/flat/neptunus.webp"><span>Neptunus</span></a></div></section>
+    <section class="about-row"><h3>Contoh belajar di Lab</h3><div><ol class="about-steps"><li><h4>Tebak dulu</h4><p>Bayangkan kamu melempar bola dengan kecepatan dan sudut yang sama di tiga dunia. Di mana bola akan mendarat paling jauh?</p></li><li><h4>Coba di Lab</h4><p>Pilih Lemparan gravitasi. Atur kecepatan dan sudut awal, lalu luncurkan ketiga bola. Perhatikan bola mana yang paling lama berada di udara.</p></li><li><h4>Ubah satu hal</h4><p>Pertahankan kecepatannya, lalu ubah sudut lemparan. Bandingkan jarak yang ditempuh dengan percobaan pertama. Apakah urutannya ikut berubah?</p></li></ol><a href="#lab">Buka Lab <span aria-hidden="true">→</span></a></div></section>
+    <section class="about-row"><h3>Pengalaman belajar</h3><div><div class="about-features"><a href="#belajar"><strong>Belajar</strong><span>Baca enam materi astronomi dan coba jawab pertanyaan di akhir setiap bab.</span><i aria-hidden="true">↗</i></a><a href="#eksplorasi"><strong>Eksplorasi</strong><span>Putar planet dalam 3D dan lihat lebih dekat permukaannya.</span><i aria-hidden="true">↗</i></a><a href="#orbit"><strong>Orbit</strong><span>Percepat waktu dan amati planet mana yang lebih dulu mengelilingi Matahari.</span><i aria-hidden="true">↗</i></a><a href="#lab"><strong>Lab</strong><span>Ubah jarak wahana dari Matahari dan amati daya panel suryanya.</span><i aria-hidden="true">↗</i></a><a href="#sejarah"><strong>Sejarah</strong><span>Ikuti perjalanan dari satelit Sputnik 1 sampai penerbangan Artemis I lewat sembilan kisah misi antariksa.</span><i aria-hidden="true">↗</i></a><a href="#komando"><strong>Komando</strong><span>Pimpin empat awak menuju Mars. Setiap keputusanmu memengaruhi persediaan, keselamatan, dan semangat tim.</span><i aria-hidden="true">↗</i></a><a href="#kuis"><strong>Kuis</strong><span>Pilih tingkat kesulitan dan uji pemahamanmu.</span><i aria-hidden="true">↗</i></a><a href="#misi"><strong>Misi</strong><span>Ikuti langkah setiap misi dan kumpulkan XP.</span><i aria-hidden="true">↗</i></a><a href="#peringkat"><strong>Peringkat</strong><span>Lihat pencapaian pelajar lain dan pilih apakah kamu ingin ikut tampil.</span><i aria-hidden="true">↗</i></a></div></div></section>
+    <section class="about-row"><h3>Belajar tanpa batas</h3><div><p>Kamu bisa belajar dalam bahasa Indonesia atau Inggris lewat ponsel, tablet, dan komputer. Di Pengaturan, kamu juga bisa memperbesar teks atau menyalakan kontras tinggi agar lebih nyaman membaca.</p><p>Ponsel memakai gambar 2D secara otomatis agar terasa ringan. Kalau ingin memutar planet, pilih mode 3D di bagian Grafis & Performa. Kamu bisa kembali ke 2D kapan saja.</p><a href="#setting">Buka pengaturan <span aria-hidden="true">→</span></a></div></section>
+    <section class="about-row"><h3>Pertanyaan umum</h3><div><details class="about-answer"><summary>Harus punya akun dulu?</summary><p>Kamu bisa membaca materi, menjelajah, dan latihan kuis sebagai tamu. Masuk dengan Google atau kode dari email sebelum mengerjakan misi. Hasil latihan saat menjadi tamu tidak ikut tersimpan.</p></details><details class="about-answer"><summary>Bagaimana cara naik level?</summary><p>Setelah masuk, kamu mendapat 50 XP saat pertama kali menyelesaikan satu materi dan 15 XP untuk setiap jawaban kuis yang benar. Jawab kelima soal dengan benar untuk mendapat bonus 30 XP. Setiap 150 XP, kamu naik satu level.</p></details><details class="about-answer"><summary>Kalau ganti perangkat, harus mulai lagi?</summary><p>Tunggu sampai halaman Profil menunjukkan progres sudah tersimpan. Lalu masuk dengan akun yang sama di perangkat lain. Pilihan tampilan seperti ukuran teks tetap mengikuti pengaturan masing-masing perangkat.</p></details><details class="about-answer"><summary>Apa namaku otomatis muncul di peringkat?</summary><p>Kamu bisa memilih apakah ingin ikut peringkat. Kalau ikut, pengguna lain bisa melihat nama, foto profil atau avatar, level, dan XP kamu.</p></details><details class="about-answer"><summary>Seberapa mirip simulasi dengan kondisi asli?</summary><p>Simulasi menyederhanakan beberapa hal supaya kamu bisa fokus pada satu pertanyaan. Misalnya, percobaan lemparan di Lab mengabaikan hambatan udara. Di luar simulasi, udara bisa memengaruhi jarak tempuh bola.</p></details></div></section>
+    <section class="about-row" id="sources"><h3>Sumber dan referensi</h3><div>
+      <div class="about-refs"><a id="ref-12" href="https://nssdc.gsfc.nasa.gov/planetary/factsheet/index.html" target="_blank" rel="noopener noreferrer">NASA · Data planet</a><a id="ref-13" href="https://science.nasa.gov/solar-system/planets/what-is-a-planet" target="_blank" rel="noopener noreferrer">NASA · Definisi planet</a><a id="ref-14" href="https://en.wikipedia.org/wiki/International_Space_Station_program" target="_blank" rel="noopener noreferrer">Wikipedia · Program ISS</a><a id="ref-15" href="https://www.detik.com/jogja/budaya/d-7337799/mengenal-lintang-waluku-rasi-bintang-fenomenal-yang-menjadi-pranata-mangsa" target="_blank" rel="noopener noreferrer">detikJogja · Lintang Waluku</a><a id="ref-16" href="https://www.kompas.tv/saintek/598433/mengenal-gugus-bintang-pleiades-dalam-pandangan-sains-dan-budaya-jawa" target="_blank" rel="noopener noreferrer">Kompas TV · Pleiades dalam budaya Jawa</a><a id="ref-17" href="https://cosmoquest.org/x/365daysofastronomy/2015/07/26/jul-26th-pleiades-and-javanese-culture" target="_blank" rel="noopener noreferrer">CosmoQuest · Pleiades and Javanese Culture</a><a id="ref-18" href="https://repository.unmul.ac.id/bitstream/handle/123456789/11588/Modul%20Praktikum%20Pengamatan%20Benda%20Langit.pdf?sequence=1" target="_blank" rel="noopener noreferrer">Universitas Mulawarman · Pengamatan benda langit</a></div>
+      <p>Peta planet, awan, dan cincin berasal dari <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Kami menyesuaikan ukuran, format, warna, dan pencahayaan untuk simulasi.</p>
+      <p>Sebagian gambar materi berasal dari Wikimedia Commons. Ikon planet dibuat dengan bantuan AI. Gambar Matahari dan wahana berasal dari referensi desain NEXITA.</p>
+      <p>Visualisasi 3D menggunakan Three.js (lisensi MIT). Huruf Satoshi berasal dari Indian Type Foundry melalui Fontshare.</p>
+    </div></section>
+    <section class="about-row"><h3>Pengembang</h3><p>Kami mengembangkan NEXITA agar pelajar bisa langsung mencoba apa yang mereka baca. Saat menyusun materi, kami menghubungkan penjelasan dengan simulasi, eksperimen, dan kuis.</p></section>
   </div>
 </main>
 
@@ -422,6 +420,7 @@ globalThis.tailwind.config = {
   <span class="eyebrow">Akun &amp; Sistem</span>
   <h2 class="pt">Pengaturan</h2>
   <p class="ps">Sesuaikan tampilan, kenyamanan membaca, dan simulasi. Kelola progres profil aktif.</p>
+  <div class="lang-row"><strong>Bahasa tampilan</strong><div class="lang-switch"></div></div>
   <div class="set-grid" id="setv"></div>
 </main>
 
@@ -470,10 +469,11 @@ globalThis.tailwind.config = {
 </main>
 
 <main class="pg" data-page="peringkat" hidden>
-  <h2 class="pt">Papan peringkat</h2>
-  <p class="ps">Bandingkan total XP yang terkumpul. Papan perangkat ini berlaku untuk semua akun lokal. Papan online bersifat bersama dan hanya aktif jika halaman dibuka lewat claude.ai oleh pengguna yang diizinkan.</p>
-  <div class="sub" id="lbt"><button data-v="lokal" aria-selected="true">Perangkat ini</button><button data-v="online" aria-selected="false">Online</button></div>
-  <div id="lbv"></div>
+  <div class="rank-heading">
+    <h2 class="pt">Papan peringkat</h2>
+    <button class="ghost" id="rank-membership" hidden></button>
+  </div>
+  <div id="lbv" aria-live="polite"></div>
 </main>
 
 <main class="pg" data-page="lab" hidden>
@@ -624,14 +624,19 @@ globalThis.tailwind.config = {
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
 
+<script src="js/i18n-en.js"></script>
+<script src="js/i18n.js"></script>
 <script src="js/history-readings.js"></script>
 <script src="js/quiz-bank.js"></script>
 <script src="js/vendor/supabase-2.121.0.js"></script>
+<script src="js/profile.js"></script>
 <script src="js/account.js"></script>
 <script src="js/focus.js"></script>
 <script src="js/lab.js"></script>
 <script src="js/lab-probe.js"></script>
 <script src="js/experiments.js"></script>
+<script src="js/rewards.js"></script>
+<script src="js/tour.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

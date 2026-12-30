@@ -32,7 +32,7 @@
     ctx.beginPath();ctx.arc(x,y,r,0,tau);ctx.fillStyle=color;ctx.fill();
   }
   function label(text,x,y,color=white,align="center"){
-    ctx.textAlign=align;ctx.fillStyle=color;ctx.font="600 15px system-ui";ctx.fillText(text,x,y);
+    ctx.textAlign=align;ctx.fillStyle=color;ctx.font="600 15px system-ui";ctx.fillText(NexitaLanguage.text(text),x,y);
   }
   function glow(x,y,r,color){
     const g=ctx.createRadialGradient(x,y,0,x,y,r);

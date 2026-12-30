@@ -97,7 +97,7 @@ function go(i){
   timer=setTimeout(function(){apply();document.body.classList.remove("sw")},reduce?0:260);
 }
 $("nx").onclick=function(){go(cur+1)};$("pv").onclick=function(){go(cur-1)};
-addEventListener("keydown",function(e){if(cp!=="beranda"||/INPUT/.test(document.activeElement.tagName))return;if(e.key==="ArrowRight")go(cur+1);if(e.key==="ArrowLeft")go(cur-1)});
+addEventListener("keydown",function(e){if(cp!=="beranda"||holdLd||/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;if(e.key==="ArrowRight")go(cur+1);if(e.key==="ArrowLeft")go(cur-1)});
 function swipePlanets(area,change){
   let start;
   area.addEventListener("touchstart",e=>{
@@ -172,7 +172,7 @@ function odraw(now){
     if(i===2){var mo=yrs*77.7;ox.fillStyle="#fff";ox.fillRect(p.x+Math.cos(mo)*11,p.y+Math.sin(mo)*11*tilt,1.8,1.8)}
     if(i===sel){ox.strokeStyle="rgba(255,255,255,.8)";ox.lineWidth=1;ox.beginPath();ox.arc(p.x,p.y,SZ[i]+5,0,6.2832);ox.stroke()}
     if(labels){
-      var name=P[i].n,w=ox.measureText(name).width;
+      var name=NexitaLanguage.text(P[i].n),w=ox.measureText(name).width;
       var x=p.x+SZ[i]+7,y=p.y+4;
       if(x+w>OW-4)x=p.x-SZ[i]-7-w;
       ox.fillStyle=i===sel?"#ffd899":"#e2e0df";
@@ -181,7 +181,7 @@ function odraw(now){
   }
   $("oy").textContent="Tahun ke "+num(yrs,1);
 }
-function oloop(now){if(!run)return;if(!paused)yrs+=Math.min((now-last)/1000,.1)*spd;last=now;if(yrs>=1&&!PD.journey.includes("year"))recordStep("year");odraw(now);requestAnimationFrame(oloop)}
+function oloop(now){if(!run)return;if(!paused&&!tour.active)yrs+=Math.min((now-last)/1000,.1)*spd;last=now;if(onlineUser&&yrs>=1&&!PD.journey.includes("year"))recordStep("year");odraw(now);requestAnimationFrame(oloop)}
 function osel(i){
   sel=i;var p=P[i];if(cp==="orbit")trackPlanet(i);
   [].forEach.call($("ch").children,function(b,j){b.setAttribute("aria-pressed",j===i)});
@@ -228,8 +228,8 @@ $("op").addEventListener("click",function(e){
 /* helpers */
 function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
 
-/* akun lokal dan progres */
-var PF={a:"guest",l:[{id:"guest",n:"Tamu",c:"#a29e97"}]},PD;
+/* Progres akun online */
+var PD;
 var BDG=[["b1","Penjelajah","Selesaikan 1 materi",function(){return PD.l.length>=1}],["b2","Astronom","Selesaikan 6 materi",function(){return PD.l.length>=6}],["b3","Skor sempurna","Raih 5 dari 5 di kuis",function(){return PD.q.b>=5}],["b4","Konsisten","Main kuis 3 kali",function(){return PD.q.n>=3}],["history","Arsiparis","Pelajari 9 arsip sejarah",function(){return archiveCount()===9}],["b6","Komandan","Selesaikan Misi Komando",function(){return PD.k.n>0}],["b7","Api kecil","Streak 3 hari",function(){return PD.s.m>=3}],["b8","Api besar","Streak 7 hari",function(){return PD.s.m>=7}],["b9","Level 5","Capai level 5",function(){return lvl(PD.x)>=5}],["b12","Seribu XP","Kumpulkan 1.000 XP",function(){return PD.x>=1000}]];
 const badgeIds=new Set(BDG.map(([id])=>id));
 const quizLevels=[
@@ -252,13 +252,10 @@ function norm(r){var e=emp();if(!r||typeof r!=="object")return e;
   if(typeof r.x==="number"&&r.x>=0)e.x=Math.floor(r.x);
   if(Array.isArray(r.b))e.b=[...new Set(r.b.filter(id=>badgeIds.has(id)))];
   ["q","k","s","dq"].forEach(function(k){if(r[k]&&typeof r[k]==="object")for(var x in e[k])if(typeof r[k][x]===typeof e[k][x])e[k][x]=r[k][x]});return e}
-try{var pf0=JSON.parse(localStorage.getItem("sinyal-pf"));if(pf0&&pf0.l&&pf0.l.length&&pf0.a)PF=pf0}catch(e){}
-if(!PF.l.some(function(x){return x.id===PF.a}))PF.a=PF.l[0].id;
-function pact(){if(onlineUser)return onlineUser;return PF.l.filter(function(x){return x.id===PF.a})[0]||PF.l[0]}
-function pload(){var r=null;try{r=JSON.parse(localStorage.getItem("sinyal-d-"+PF.a))}catch(e){}PD=norm(r)}
-function psave(){if(onlineUser){account.save(PD);return}try{localStorage.setItem("sinyal-d-"+PF.a,JSON.stringify(PD));localStorage.setItem("sinyal-pf",JSON.stringify(PF))}catch(e){}}
-pload();
-try{var old=JSON.parse(localStorage.getItem("sinyal-belajar"));if(old&&old.length&&!PD.l.length&&PF.a==="guest"){PD.l=norm({l:old}).l;psave()}}catch(e){}
+const visitor={id:"guest",n:"Tamu",c:"#a29e97"};
+function pact(){return onlineUser||visitor}
+function psave(){if(onlineUser)account.save(PD)}
+PD=emp();
 
 /* xp, streak, lencana */
 function today(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
@@ -271,9 +268,9 @@ function streak(){var t=today(),s=PD.s;if(s.d===t)return;s.n=(s.d&&dayDiff(s.d,t
 var tq=[],tb=false;
 function toast(m){if(SET&&SET.toast===0)return;tq.push(m);if(!tb)tnext()}
 function tnext(){var m=tq.shift();if(!m){tb=false;return}tb=true;var d=document.createElement("div");d.className="toast";d.textContent=m;document.body.appendChild(d);setTimeout(function(){d.remove();tnext()},reduce?1600:2200)}
-function xpchip(){var c=$("xpc");if(c)c.textContent="Lv "+lvl(PD.x)+" · "+PD.x+" XP"}
-function badges(){dq();var ch=0;BDG.forEach(function(b){if(PD.b.indexOf(b[0])<0&&b[3]()){PD.b.push(b[0]);ch=1;toast("Lencana baru: "+b[1])}});if(ch)psave()}
-function xp(n,why){if(n<=0)return;var l0=lvl(PD.x);streak();PD.x+=n;var l1=lvl(PD.x);toast("+"+n+" XP"+(why?" · "+why:""));if(l1>l0)toast("Naik level! Level "+l1+": "+ttl(l1));badges();psave();xpchip()}
+function xpchip(){var c=$("xpc");if(!c)return;c.hidden=!onlineUser;if(onlineUser)c.textContent="Lv "+lvl(PD.x)+" · "+PD.x+" XP"}
+function badges(){if(!onlineUser)return;dq();var ch=0;BDG.forEach(function(b){if(PD.b.indexOf(b[0])<0&&b[3]()){PD.b.push(b[0]);ch=1;toast("Lencana baru: "+b[1])}});if(ch)psave()}
+function xp(n,why){if(!onlineUser||n<=0)return;var l0=lvl(PD.x);streak();PD.x+=n;var l1=lvl(PD.x);NexitaRewards.show(n,l1>l0?l1:0,why,SET);badges();psave();xpchip()}
 /* learn */
 var L=[
 {t:"Matahari, bintang kita",st:"Matahari",h1:"Matahari,",h2:"Bintang Kita",lvl:"Mudah",dur:"5–7 Menit Baca",
@@ -390,7 +387,7 @@ function lessonHub(){
       ${i===1||i===3?'<span aria-hidden="true" class="lesson-art"><img src="'+esc(l.img)+'" alt="" loading="lazy"></span>':""}
       <span class="lesson-copy"><small>Bab 0${i+1} · ${lessonCategories[lessonGroups[i]]}</small>
       <strong>${esc(l.t)}</strong><span>${esc(l.lead)}</span>
-      <span class="lesson-meta">${l.dur} · ${complete?"✓ Selesai":"+50 XP"} <b>→</b></span></span>
+      <span class="lesson-meta">${l.dur} · ${!onlineUser?"Latihan":complete?"✓ Selesai":"+50 XP"} <b>→</b></span></span>
     </button>`;
   }).join("");
   $("ls").innerHTML=`
@@ -402,7 +399,7 @@ function lessonHub(){
     <section class="lesson-feature">
       <img src="${L[0].img}" alt="Permukaan Matahari">
       <div><small>Materi Utama · Bab 01</small>
-      <p>${L[0].dur} · ${done.includes(0)?"✓ Selesai":"+50 XP"}</p>
+      <p>${L[0].dur} · ${!onlineUser?"Latihan":done.includes(0)?"✓ Selesai":"+50 XP"}</p>
       <h3>Matahari: Mesin Fusi di Pusat Tata Surya</h3>
       <p>Di inti Matahari, fusi hidrogen menghasilkan energi yang menerangi dan menghangatkan Bumi.</p>
       <div class="solar-data"><span>Suhu inti <b>15 juta °C</b></span><span>Jarak ke Bumi <b>1,00 AU</b></span></div>
@@ -442,6 +439,7 @@ function lbindQuiz(rootEl){
   [].forEach.call(rootEl.querySelectorAll(".opt"),function(b){b.onclick=function(){
     if(b.dataset.c==="1"){
       [].forEach.call(rootEl.querySelectorAll(".opt"),function(x){x.disabled=true});b.classList.add("ok");
+      if(!onlineUser){$("lm").textContent="Benar! Masuk untuk menyimpan progres berikutnya.";return}
       if(done.indexOf(li)<0){done.push(li);psave();xp(50,"Materi selesai")}
       $("read-state").textContent="✓ Selesai";$("eval-title").textContent="Bab selesai";
       $("lm").textContent=done.length===L.length?"Benar. Semua materi selesai, kerja bagus! Sekarang coba halaman Kuis.":"Benar. Materi ini ditandai selesai.";lprog();
@@ -466,7 +464,7 @@ function lshow(){
           <span>Progres baca <b id="reading-rate">0%</b></span></div>
         <div class="reading-intro">
           <small>Bab 0${li+1} · ${lessonCategories[lessonGroups[li]]} · ${l.dur}</small>
-          <span id="read-state">${ok?"✓ Selesai":"Belum selesai · +50 XP"}</span>
+          <span id="read-state">${!onlineUser?"Mode latihan":ok?"✓ Selesai":"Belum selesai · +50 XP"}</span>
           <h2>${li===0?"Matahari: Mesin Fusi di Pusat Tata Surya":esc(l.t)}</h2>
           <p>${esc(l.lead)}</p>
           <figure class="rd-fig"><img src="${l.img}" alt="${esc(l.t)}"><button class="rd-zoom" id="rdzoom">⤢ Lihat lebih besar</button></figure>
@@ -495,7 +493,7 @@ function lshow(){
             '</section>'+
             '<section class="rd-sec chk" id="rds-chk" style="margin-top:0">'+
               '<span class="rd-sec-k">'+("0"+(l.secs.length+2)).slice(-2)+' · Evaluasi</span>'+
-              '<h3 id="eval-title">'+(ok?'Latihan ulang':'Cek Pemahaman (+50 XP)')+'</h3>'+
+              '<h3 id="eval-title">'+(!onlineUser?'Cek pemahaman':ok?'Latihan ulang':'Cek Pemahaman (+50 XP)')+'</h3>'+
               '<p class="qt">'+l.q.q+'</p>'+
               '<div class="opts">'+q.map(function(i){return'<button class="opt" data-c="'+(i===l.q.a?1:0)+'">'+l.q.o[i]+'</button>'}).join("")+'</div>'+
               '<p class="note" id="lm"></p>'+
@@ -538,6 +536,7 @@ $("quiz-levels").innerHTML=quizLevels.map(({id,name,planet,description},i)=>`
     <strong>${name}</strong><span class="quiz-desc">${description}</span>
   </label>`).join("");
 function quizSetup(){
+  $("quiz-notice").textContent=onlineUser?"5 soal per sesi · 15 XP per jawaban benar · Bonus 30 XP untuk skor sempurna":"Mode latihan · 5 soal. Skor tidak disimpan dan kamu tidak mendapat XP.";
   $("quiz-frame").hidden=true;
   $("quiz-setup").hidden=false;
   const resume=$("quiz-resume");
@@ -598,7 +597,7 @@ function quizSide(){
   var st=$("quiz-stats"),mp=$("quiz-map"),ft=$("quiz-fact");
   if(st){
     var acc=PD.q.t?Math.round(PD.q.c/PD.q.t*100):0;
-    st.innerHTML=
+    st.innerHTML=!onlineUser?'<p class="note">Mode latihan · Skor tidak disimpan.</p>':
       '<div class="quiz-stat"><small>XP Sesi Ini</small><b class="ac">+'+(sc*15+(roundComplete&&sc===NQ?30:0))+' XP</b></div>'+
       '<div class="quiz-stat"><small>Skor Terbaik</small><b>'+PD.q.b+'/'+NQ+'</b></div>'+
       '<div class="quiz-stat"><small>Sesi Selesai</small><b>'+PD.q.n+'</b></div>'+
@@ -636,29 +635,31 @@ function quiz(){
   requestAnimationFrame(fitQuiz);
   if(!q){
     el.innerHTML=`<div class="quiz-result"><span class="eyebrow">Kuis Selesai</span><h3>Skor akhir · ${sc}/${NQ}</h3>
-      <p>${sc===NQ?"Sempurna! Bonus 30 XP untuk semua jawaban benar.":sc>=3?"Bagus! Terus asah pemahamanmu tentang tata surya.":"Baca kembali materi lalu coba soal baru."}</p>
+      <p>${!onlineUser?"Latihan selesai. Masuk untuk mendapat XP pada sesi berikutnya.":sc===NQ?"Sempurna! Bonus 30 XP untuk semua jawaban benar.":sc>=3?"Bagus! Terus asah pemahamanmu tentang tata surya.":"Baca kembali materi lalu coba soal baru."}</p>
       <button class="btn" id="qr">Pilih tingkat lagi</button> <a href="#belajar" class="ghost">Kembali belajar</a></div>`;
     $("qr").onclick=$("quiz-change").onclick;return;
   }
-  el.innerHTML=`<div class="quiz-meta"><span>Soal ${qi+1}/${NQ} · ${roundLevel.name}</span><span>+15 XP / jawaban benar</span></div>
+  el.innerHTML=`<div class="quiz-meta"><span>Soal ${qi+1}/${NQ} · ${roundLevel.name}</span><span>${onlineUser?"+15 XP / jawaban benar":"Mode latihan"}</span></div>
     <h3 class="qq">${esc(q.q)}</h3>
     <div class="quiz-options">${q.o.map((o,i)=>`<button class="opt ${answered?(i===q.a?"ok":i===picked?"no":""):""}" data-i="${i}" ${answered?"disabled":""}><b>${"ABCD"[i]}</b>${esc(o)}</button>`).join("")}</div>
-    <p role="status" id="qe">${answered?(picked===q.a?"Benar! ":"Belum tepat. Jawabannya "+esc(q.o[q.a])+". ")+esc(q.e):""}</p>
+    <p role="status" id="qe">${answered?(picked===q.a?"Benar! ":"Belum tepat. Jawabannya <span>"+esc(q.o[q.a])+"</span>. ")+"<span>"+esc(q.e)+"</span>":""}</p>
     <div class="quiz-nav"><button class="ghost" id="qprev" ${qi?"":"disabled"}>← Sebelumnya</button>
     <span>${rnd.map((r,i)=>`<i class="${i===qi?"current":i<answers.length?"past":""}"></i>`).join("")}</span>
     <button class="btn" id="qn" ${answered?"":"disabled"}>${qi===NQ-1?"Lihat skor":"Berikutnya"} →</button></div>`;
   el.querySelectorAll(".opt").forEach(b=>b.onclick=function(){
     if(answers[qi]!==undefined)return;
     answers[qi]=+b.dataset.i;
-    if(answers[qi]===q.a){dq();PD.dq.correct++;sc++;xp(15)}
+    if(answers[qi]===q.a){sc++;if(onlineUser&&roundProfile===PD){dq();PD.dq.correct++;xp(15)}}
     quiz();$("qn").focus({preventScroll:true});
   });
   $("qprev").onclick=function(){qi--;quiz()};
   $("qn").onclick=function(){
     if(++qi===NQ&&!roundComplete){
       roundComplete=true;
-      dq();PD.dq.rounds++;PD.q.n++;PD.q.c+=sc;PD.q.t+=NQ;PD.q.b=Math.max(PD.q.b,sc);psave();
+      if(onlineUser&&roundProfile===PD){
+        dq();PD.dq.rounds++;PD.q.n++;PD.q.c+=sc;PD.q.t+=NQ;PD.q.b=Math.max(PD.q.b,sc);psave();
       if(sc===NQ)xp(30,"Skor sempurna");else badges();
+      }
     }
     quiz();
   };
@@ -848,7 +849,7 @@ function initGlobe(){
 }
 
 /* pengaturan aksesibilitas */
-var SET={graphics:"auto",quality:"auto",density:1,sz:0,hc:0,lite:0,toast:1,stars:1,names:1,motion:reduce?1:0,spacing:0};
+var SET={graphics:"auto",quality:"auto",density:1,sz:0,hc:0,lite:0,sound:1,toast:1,stars:1,names:1,motion:reduce?1:0,spacing:0};
 try{var s0=JSON.parse(localStorage.getItem("sinyal-set"));if(s0&&typeof s0==="object")Object.assign(SET,s0)}catch(e){}
 function sapply(){
   root.style.fontSize=["100%","112.5%","125%"][SET.sz||0];
@@ -863,7 +864,7 @@ function sapply(){
   if(cp==="setting"){
     $("stsz").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.sz===SET.sz));
     syncGraphicChoices();
-    $("strst").dataset.ok="0";$("strst").textContent="Reset progres";
+    if($("strst")){$("strst").dataset.ok="0";$("strst").textContent="Reset progres"}
   }
 }
 addEventListener("keydown",function(e){if(e.key==="Escape")navClose()});
@@ -939,6 +940,7 @@ function resetCommand(){
 }
 $("restart-command").onclick=resetCommand;
 function finishCommand(el){
+  if(!onlineUser||commandProfile!==PD)return;
   var avg=Math.round((mv[0]+mv[1]+mv[2])/3),sty=avg>=70?"Pemimpin kolaboratif":avg>=45?"Pemimpin yang berkembang":"Pemimpin yang perlu lebih banyak mendengar";
   PD.k.n++;PD.k.s=sty;PD.k.a=avg;psave();xp(60,"Misi Komando selesai");
   var tx="Aku jadi "+sty+" di Misi Komando NEXITA. Moral "+mv[0]+", sumber daya "+mv[1]+", keselamatan "+mv[2]+". Coba juga!";
@@ -950,7 +952,7 @@ function finishCommand(el){
     <p>${advice}</p><div class="nv"><button class="btn" id="mr">Terbang lagi</button><button class="ghost" id="mc">Salin hasil</button></div><p class="note" id="mn"></p></div>`;
   flightHistory.open=true;
   $("mc").onclick=async function(){
-    try{await navigator.clipboard.writeText(tx);$("mn").textContent="Hasil disalin."}
+    try{await navigator.clipboard.writeText(NexitaLanguage.text(tx));$("mn").textContent="Hasil disalin."}
     catch(e){$("mn").textContent=tx}
   };
   $("mr").onclick=resetCommand;
@@ -961,14 +963,16 @@ function mk(){
   if(mi>=MS.length)return finishCommand(el);
   var scene=MS[mi],brief=crewBriefings[mi],options=shuf(scene.o);
   el.innerHTML=`<div class="card decision">
-    <div class="command-meta"><span>Keputusan 0${mi+1} / 0${MS.length}</span><b>Menunggu perintah</b></div>
+    <div class="command-meta"><span>Keputusan 0${mi+1} / 0${MS.length}</span><b>${onlineUser?"Menunggu perintah":"Masuk untuk mulai"}</b></div>
     <h3 class="qq" tabindex="-1">${scene.t}</h3><p>${scene.s}</p>
     <div class="transmission"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
       <div><b>${brief.crew}</b><p id="crew-message">${brief.call}</p></div></div>
     <div class="opts">${options.map((o,i)=>`<button class="opt" data-i="${i}"><span>${"ABC"[i]}</span>${o.t}</button>`).join("")}</div>
     <div id="mf" hidden></div></div>`;
   el.querySelectorAll(".opt").forEach(b=>b.onclick=function(){
+    if(!onlineUser)return requireAccount("command");
     if(mlog.length!==mi)return;
+    recordStep("command");
     var o=options[+b.dataset.i],before=mv.slice();
     mv=mv.map((v,i)=>Math.max(0,Math.min(100,v+o.d[i])));
     var delta=mv.map((v,i)=>v-before[i]);
@@ -996,8 +1000,7 @@ mk();
 /* halaman profil */
 function esc(t){return String(t).replace(/[&<>"']/g,function(c){return"&#"+c.charCodeAt(0)+";"})}
 function av(){var a=pact(),b=$("av");if(b){b.textContent=a.id==="guest"?"?":a.n.charAt(0).toUpperCase();b.style.background=a.c;b.title="Profil dan progres: "+a.n}xpchip();badges();sgnUI()}
-function pswitch(id){PF.a=id;pload();done=PD.l;psave();av();lprog();lshow();prof()}
-var COLS=["#f6c98f","#6fb6ff","#8fe3e6","#f08a5d","#b8a4ff","#9be28f"],pcol=COLS[0],pmsg="",pdel=false;
+
 function mergeIn(x){
   var n=norm(x);
   if(n.quizDeck){
@@ -1065,16 +1068,30 @@ function profileOverview(){
   </div>`;
 }
 function prof(){
+  if(!onlineUser){
+    $("pfv").innerHTML=`<section class="pf-box guest-profile">
+      <span class="pf-eyebrow">Mode tamu</span>
+      <h2>Simpan perjalanan belajarmu</h2>
+      <p>Masuk untuk menyelesaikan misi, mengumpulkan XP, dan meraih penghargaan. Lanjutkan belajar di perangkat lain dengan akun yang sama.</p>
+      <button class="btn" data-act="masuk">Masuk atau daftar</button>
+    </section>${awards(false)}`;
+    return;
+  }
   const a=pact(),u=authUser(),level=lvl(PD.x),current=PD.x%150;
   const initial=Array.from(a.n.trim())[0]||"?";
   const stats=[["Total XP",PD.x.toLocaleString("id-ID")],["Streak aktif",curStreak()+" hari"],["Streak terbaik",PD.s.m+" hari"],["Penghargaan",BDG.filter(([id])=>PD.b.includes(id)).length+" / "+BDG.length]];
   $("pfv").innerHTML=`
     <section class="pf-hero">
     <div class="pf-identity"><div class="pf-avatar" aria-hidden="true">${esc(initial.toUpperCase())}${a.photo?`<img alt="" referrerpolicy="no-referrer" src="${esc(a.photo)}">`:""}</div>
-        <div><span class="pf-eyebrow">${onlineUser?"Akun online":a.id==="guest"?"Mode tamu":"Profil lokal"}</span>
-        <h2>${esc(a.n)}</h2>
-        ${onlineUser?'<span id="sync-state" role="status">'+esc(syncText)+'</span>':'<span>Progres tersimpan di browser ini.</span>'}</div>
+        <div><span class="pf-eyebrow">Akun online</span>
+        <h2 translate="${a.id==="guest"?"yes":"no"}">${esc(a.n)}</h2>
+        ${a.profile?`<strong translate="no" class="nx-handle">${esc(a.profile.username)}</strong>`:""}
+        <span id="sync-state" role="status">${esc(syncText)}</span></div>
       </div>
+      ${onlineUser?`<div class="nx-details">
+        ${a.profile?`<p translate="no">${esc(a.profile.bio)}</p><div>${[a.profile.favorite && "Favorit · "+a.profile.favorite,...a.profile.interests].filter(Boolean).map(v=>"<span>"+esc(v)+"</span>").join("")}</div>`:""}
+        <button class="pf-link" data-act="rename">${a.profile?"Edit profil":a.profileError?"Coba muat profil lagi":"Lengkapi profil"} →</button>
+      </div>`:""}
       <div class="pf-rank"><div><strong>${ttl(level)} · Level ${level}</strong><span>${150-current} XP menuju level ${level+1}</span></div>
         <div class="pf-track" role="progressbar" aria-label="XP level ini" aria-valuenow="${current}" aria-valuemin="0" aria-valuemax="150"><i style="width:${current/1.5}%"></i></div>
       </div>
@@ -1083,48 +1100,27 @@ function prof(){
     <div class="pf-head pf-nav"><div>${["Ringkasan","Penghargaan","Kelola akun"].map(t=>`<button data-section="${t}" aria-pressed="${t===profileTab}">${t}</button>`).join("")}</div>
       ${!u?'<button class="btn" data-act="masuk">Masuk atau daftar</button>':'<a class="pf-link" href="#setting">Pengaturan ↗</a>'}</div>
     ${onlineUser?`<div class="pf-alert" id="pf-conflict" ${account.conflict?"":"hidden"}>Ada perubahan di perangkat lain.<button class="ghost" data-act="reconcile">Gabungkan perubahan</button></div>`:""}
-    ${guestCopy?`<div class="pf-alert">Progres tamu tersedia di perangkat ini (${guestCopy.x} XP).<button class="ghost" data-act="importGuest">Gabungkan ke akun</button></div>`:""}
+
     ${profileTab==="Ringkasan"?profileOverview():profileTab==="Penghargaan"?awards(false):accountSettings()}
-    <p id="zm" role="status">${esc(pmsg)}</p>`;
+    `;
   const photo=$("pfv").querySelector(".pf-avatar img");
   if(photo)photo.onerror=()=>photo.remove();
-  pmsg="";
+
 }
 function accountSettings(){
-  const a=pact();
-  return '<div class="pfg">'+acctCard()+
-   (onlineUser?'':'<div class="card"><div><h3>Profil di perangkat ini</h3>'+(a.id==="guest"?'<p class="note">Kamu masuk sebagai Tamu. Buat akun agar progres tersimpan atas namamu. Progres tamu akan dibawa.</p>':'')+
-   '<div class="ph" style="margin-bottom:1rem">'+PF.l.map(function(x){return'<div class="gi"><div><b>'+esc(x.n)+'</b><span>'+(x.id===PF.a?"Sedang dipakai":x.id==="guest"?"Tanpa akun":"Akun lokal")+'</span></div>'+(x.id===PF.a?'':'<button class="sy" data-u="'+x.id+'">Pakai</button>')+'</div>'}).join("")+'</div>'+
-   '<input id="zn" class="srch" maxlength="20" placeholder="Nama untuk akun baru" aria-label="Nama akun baru"><div class="cols" id="zc">'+COLS.map(function(c){return'<button class="sw2" data-c="'+c+'" aria-label="Warna '+c+'" aria-pressed="'+(c===pcol)+'" style="background:'+c+'"></button>'}).join("")+'</div>'+
-   '<div class="nv" style="margin-top:0"><button class="btn" id="zb">Buat profil lokal</button>'+(a.id==="guest"?'':'<button class="ghost" id="zx">Keluar ke Tamu</button><button class="ghost" id="zd">'+(pdel?"Klik lagi untuk menghapus":"Hapus akun ini")+'</button>')+'</div></div></div>')+
-   '</div>';
+  return '<div class="pfg">'+acctCard()+'</div>';
 }
 $("pfv").addEventListener("click",function(e){
   var t=e.target.closest("button");if(!t)return;
   if(t.dataset.section){
-    profileTab=t.dataset.section;pdel=false;prof();
+    profileTab=t.dataset.section;prof();
     const selected=$("pfv").querySelector('.pf-nav [aria-pressed=true]');
     selected.focus({preventScroll:true});
     if(selected.getBoundingClientRect().top<90)selected.scrollIntoView({block:"center"});
     return;
   }
   if(t.dataset.act){authAct(t.dataset.act);return}
-  if(t.dataset.u){var pu=PF.l.filter(function(x){return x.id===t.dataset.u})[0],cu=authUser();if(pu&&pu.auth&&!(cu&&cu.id===pu.id)){authOpen("lokal",{email:(aload().users.filter(function(x){return x.id===pu.id})[0]||{}).email});return}pdel=false;pswitch(t.dataset.u);return}
-  if(t.dataset.c){pcol=t.dataset.c;[].forEach.call($("zc").children,function(x){x.setAttribute("aria-pressed",x===t)});return}
-  if(t.id==="zb"){
-    var nm=$("zn").value.trim();if(!nm){$("zm").textContent="Isi nama dulu.";return}
-    var was=PF.a==="guest",g=was?JSON.parse(JSON.stringify(PD)):null,id="u"+Date.now().toString(36);
-    PF.l.push({id:id,n:nm,c:pcol});PF.a=id;pload();
-    if(g)PD=g;
-    done=PD.l;psave();av();lprog();lshow();pmsg="Akun dibuat"+(was?", progres tamu dibawa ke akun ini.":".");prof();return;
-  }
-  if(t.id==="zx"){pdel=false;if(pact().auth)authAct("out");else pswitch("guest");return}
-  if(t.id==="zd"){
-    if(pact().auth){authAct("hapus");return}
-    if(!pdel){pdel=true;prof();return}
-    var gone=PF.a;PF.l=PF.l.filter(function(x){return x.id!==gone});try{localStorage.removeItem("sinyal-d-"+gone)}catch(x){}
-    pdel=false;pmsg="Akun dihapus.";pswitch("guest");return;
-  }
+
   if(t.id==="profile-continue"){
     var next=L.findIndex((_,i)=>!PD.l.includes(i));
     if(next<0)location.hash="kuis";else openLesson(next);
@@ -1146,7 +1142,7 @@ av();
 function visitedToday(){
   return P.filter((p,i)=>PD.dq.planets&(1<<i)).length;
 }
-function dq(){
+function dq(){if(!onlineUser)return;
   var q=PD.dq,t=today();
   if(q.d!==t){PD.dq=q={d:t,rounds:0,correct:0,planets:0,done:0};psave()}
   if(!q.done&&q.rounds>=1&&q.correct>=5&&visitedToday()>=3){
@@ -1395,33 +1391,92 @@ function cmpRender(){
 }
 
 /* papan peringkat */
-var lbMode="lokal";
-function lbRowsLocal(){return PF.l.map(function(a){var d=a.id===PF.a?PD:norm((function(){try{return JSON.parse(localStorage.getItem("sinyal-d-"+a.id))}catch(e){return null}})());return{n:a.n,x:d.x,me:a.id===PF.a}})}
-function lbHtml(rows){
-  rows.sort((a,b)=>b.x-a.x);
-  return '<div class="ph">'+rows.slice(0,20).map(function(r,i){var v=r.x+" XP";return'<div class="gi'+(r.me?" me":"")+'"><div><b>'+(i+1)+". "+esc(r.n||"?")+(r.me?" (kamu)":"")+"</b></div><b>"+v+"</b></div>"}).join("")+"</div>";
-}
-async function lbOnline(){
-  var el=$("lbv"),db=null,user=null;
-  try{if(window.claude&&claude.use){db=await claude.use("db");user=await claude.use("user")}}catch(e){}
-  if(!db||!user){el.innerHTML='<p class="note">Papan online tidak tersedia di sini. Fitur ini hanya aktif jika halaman dibuka lewat claude.ai oleh pengguna yang diizinkan pemilik halaman. Gunakan tab Perangkat ini.</p>';return}
-  var uid=await user.id();
-  el.innerHTML='<div class="nv" style="margin-top:0"><button class="btn" id="lbs">Kirim skor saya</button></div><p class="note" id="lbm" role="status"></p><div id="lbl"></div>';
-  async function load(){
-    try{var q=await db.collection("lb").orderBy("x","desc").limit(20).get();
-      var rows=q.docs.map(function(d){var x=d.data()||{};return{n:String(x.n||"?").slice(0,20),x:+x.x||0,me:d.id===uid}});
-      $("lbl").innerHTML=rows.length?lbHtml(rows):'<p class="note">Belum ada skor. Jadilah yang pertama.</p>';
-    }catch(e){$("lbl").innerHTML='<p class="note">Gagal memuat papan online.</p>'}
+let rankingRequest=0;
+const rankingPhotos=new Map();
+const rankingObserver=new IntersectionObserver(entries=>{
+  for(const entry of entries){
+    if(!entry.isIntersecting)continue;
+    const img=entry.target;
+    rankingObserver.unobserve(img);
+    const path=img.dataset.photo;
+    if(!rankingPhotos.has(path)){
+      const request=rankingRequest;
+      const photo=account.rankingPhoto(path).then(blob=>{
+        if(request===rankingRequest)return URL.createObjectURL(blob);
+      }).catch(()=>null);
+      rankingPhotos.set(path,photo);
+    }
+    rankingPhotos.get(path).then(url=>{
+      if(url && img.isConnected)img.src=url;
+    });
   }
-  $("lbs").onclick=async function(){
-    var a=pact();
-    try{await db.collection("lb").doc(uid).set({n:a.id==="guest"?"Tamu":a.n,x:PD.x,at:Date.now()});$("lbm").textContent="Skor terkirim.";load()}
-    catch(e){$("lbm").textContent=e&&e.code==="not_granted"?"Kamu belum punya izin menulis di papan ini (butuh peran Contributor).":"Gagal mengirim skor."}
-  };
-  load();
+},{rootMargin:"150px"});
+
+function clearRanking(){
+  rankingRequest++;
+  rankingObserver.disconnect();
+  for(const photo of rankingPhotos.values()){
+    photo.then(url=>{if(url)URL.revokeObjectURL(url)});
+  }
+  rankingPhotos.clear();
+  $("lbv").replaceChildren();
 }
-function lbDraw(){if(lbMode==="lokal")$("lbv").innerHTML=lbHtml(lbRowsLocal());else lbOnline()}
-$("lbt").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;lbMode=b.dataset.v;[].forEach.call($("lbt").children,function(x){x.setAttribute("aria-selected",x===b)});lbDraw()});
+
+function rankFace(row){
+  if(!row)return '<span class="rank-face vacant" aria-hidden="true"></span>';
+  const preset=["mars","bumi","saturnus","neptunus"].includes(row.avatar)?row.avatar:"bumi";
+  const upload=/^[a-f0-9-]{36}\/[a-f0-9-]{36}\.jpg$/.test(row.avatar);
+  const source=upload?' data-photo="'+row.avatar+'"':"";
+  return `<span class="rank-face"><img alt="" src="assets/flat/${preset}.webp"${source}></span>`;
+}
+
+function rankIdentity(row){
+  return row
+    ? `<b translate="no">${esc(row.display_name)}</b><span>Lv ${lvl(row.xp)}</span>`
+    : '<b>Belum terisi</b><span>Lv —</span>';
+}
+
+function renderRankings(rows){
+  const podium=[2,1,3].map(rank=>{
+    const row=rows[rank-1];
+    return `<article class="rank-seat rank-${rank}">
+      <small>TOP ${rank}</small>${rankFace(row)}${rankIdentity(row)}
+    </article>`;
+  }).join("");
+  const list=Array.from({length:Math.max(5,rows.length)},(_,index)=>{
+    const row=rows[index];
+    return `<li><span>${index+1}.</span>${rankFace(row)}${rankIdentity(row)}</li>`;
+  }).join("");
+  $("lbv").innerHTML=`<div class="rank-podium">${podium}</div><ol class="rank-list">${list}</ol>`;
+  $("lbv").querySelectorAll("[data-photo]").forEach(img=>rankingObserver.observe(img));
+}
+
+async function lbDraw(){
+  clearRanking();
+  const target=$("lbv"), request=rankingRequest;
+  const membership=$("rank-membership");
+  membership.hidden=!onlineUser?.profile;
+  membership.textContent=onlineUser?.profile?.ranked?"Keluar dari peringkat":"Ikut peringkat";
+  target.setAttribute("aria-busy","true");
+  renderRankings([]);
+  try{
+    const rows=await account.rankings();
+    if(request===rankingRequest && rows.length)renderRankings(rows);
+  }catch{
+    if(request===rankingRequest)target.innerHTML='<p>Peringkat belum bisa dimuat.</p><button class="ghost" id="rank-retry">Coba lagi</button>';
+  }finally{if(request===rankingRequest)target.removeAttribute("aria-busy")}
+}
+$("lbv").onclick=e=>{if(e.target.id==="rank-retry")lbDraw()};
+$("rank-membership").onclick=async e=>{
+  const user=onlineUser,button=e.currentTarget;
+  if(!user?.profile)return;
+  button.disabled=true;
+  try{
+    const ranked=await account.setRanked(user.id,!user.profile.ranked);
+    if(onlineUser===user){user.profile.ranked=ranked;await lbDraw()}
+  }catch{toast("Pilihan peringkat gagal disimpan.")}
+  finally{button.disabled=false}
+};
 
 /* menu lainnya (sidebar kanan) */
 function rsOpen(){
@@ -1433,21 +1488,24 @@ function rsOpen(){
 document.addEventListener("click",function(e){if(!e.target.closest("#rside,#mb,#bg"))navClose()});
 
 /* layar selamat datang */
-const reloading=performance.getEntriesByType("navigation")[0]?.type==="reload";
+const navigationType=performance.getEntriesByType("navigation")[0]?.type;
+const reloading=navigationType==="reload";
 const authReturn=new URLSearchParams(location.search);
 const fromGoogle=authReturn.has("code")||authReturn.has("error");
 const replayIntro=reloading && history.state?.replayIntro===true;
-if(replayIntro)history.replaceState({...history.state,replayIntro:false},"");
-let showIntro=replayIntro || (!reloading && !location.hash && !fromGoogle);
-try{
-  // Older installations may already have a session but no welcome preference.
-  // Only the Supabase client decides whether the session is actually valid.
-  if(!replayIntro && (localStorage.getItem("nx-intro-seen") || pact().auth ||
-      Object.keys(localStorage).some(key=>/^sb-[\w-]+-auth-token$/.test(key))))showIntro=false;
-  if(showIntro || fromGoogle)localStorage.setItem("nx-intro-seen","1");
-}catch{}
-if(showIntro)$("ws").hidden=false;
-else $("ws").remove();
+const resumeIntro=reloading && !fromGoogle && !replayIntro && history.state?.welcomeOpen===true;
+const homeEntry=!location.hash || location.hash==="#beranda";
+const showIntro=resumeIntro || replayIntro || (homeEntry && !fromGoogle && !reloading && navigationType!=="back_forward");
+if(showIntro){
+  let returning=resumeIntro && history.state.returningVisitor;
+  try{
+    if(!resumeIntro)returning=!!localStorage.getItem("nx-intro-seen");
+    localStorage.setItem("nx-intro-seen","1");
+  }catch{}
+  history.replaceState({...history.state,replayIntro:false,welcomeOpen:true,returningVisitor:returning},"");
+  if(returning)$("wgo").querySelector("span").textContent="Lanjutkan penjelajahan";
+  $("ws").hidden=false;
+}else $("ws").remove();
 var holdLd=!!$("ws"),wsc=$("wsc"),wcx=wsc?wsc.getContext("2d"):null,wW=0,wH=0,wwarp=0,wwt=0,wt=0,wrun=false,wskip=false,wdone=false,wfast=false;
 if(holdLd)document.body.classList.add("nxi");
 function tm(ms){return wfast?1:ms}
@@ -1456,7 +1514,9 @@ function WA(el,kf,o){return el.animate(kf,Object.assign({fill:"both"},o)).finish
 function wdraw(){
   if(!wcx||!wW||!wH)return;
   var cs=getComputedStyle(root),ac=cs.getPropertyValue("--ac").trim()||"#f6c98f",ac2=cs.getPropertyValue("--ac2").trim()||"#e39a5b",tx=cs.getPropertyValue("--tx").trim()||"#f3efe8";
-  var N=wW<700?32:46,step=wW<700?14:12,amp=wH*.24,t=wt;
+  // Keep the wave proportions independent of extra height on portrait screens.
+  var waveHeight=Math.min(wH,wW*.85);
+  var N=wW<700?32:46,step=Math.min(12,wW/80),amp=waveHeight*.24,t=wt;
   wcx.clearRect(0,0,wW,wH);
   wcx.lineWidth=.8;
   for(var i=0;i<N;i++){
@@ -1466,7 +1526,7 @@ function wdraw(){
     wcx.beginPath();
     for(var x=-step;x<=wW+step;x+=step){
       var nx=x/wW;
-      var spine=wH*(.51+.13*Math.sin(nx*4.1-.7+t*.34)+.075*Math.cos(nx*7.4+t*.21)-.06*(nx-.5));
+      var spine=wH*.51+waveHeight*(.13*Math.sin(nx*4.1-.7+t*.34)+.075*Math.cos(nx*7.4+t*.21)-.06*(nx-.5));
       var pinch=.58+.42*Math.cos(nx*2.7+t*.24);
       var twist=1.85*Math.sin(nx*3.2+t*.27)+1.05*Math.cos(nx*5.9-t*.18);
       var y=spine+amp*(u*pinch+.42*Math.sin(u*2.4+twist)+.16*Math.cos(u*4.3-nx*4.4+t*.29));
@@ -1483,15 +1543,11 @@ function wloop(){
   wdraw();
   if(!wfast)requestAnimationFrame(wloop);
 }
-function quickAccount(nm){if(onlineUser)return;
-  var ex=PF.l.filter(function(x){return x.n.toLowerCase()===nm.toLowerCase()})[0];
-  if(ex){pswitch(ex.id);return}
-  var g=JSON.parse(JSON.stringify(PD)),id="u"+Date.now().toString(36);
-  PF.l.push({id:id,n:nm,c:COLS[PF.l.length%COLS.length]});PF.a=id;pload();
-  if(g.l.length||g.q.n||g.k.n||g.x)PD=g;
-  done=PD.l;psave();av();lprog();lshow();
-}
-function wAuthUI(){var u=authUser();if(!$("wsg"))return;$("wsg").textContent=u?"Halo, "+u.name:"Masuk";$("wgreet").textContent=u?"Masuk sebagai "+u.email:"atau lanjut sebagai tamu"}
+
+function wAuthUI(){
+  var u=authUser();
+  if($("feedback-identity"))$("feedback-identity").textContent=u?"Terhubung dengan akunmu":"Dikirim secara anonim";
+  if(!$("wsg"))return;$("wsg").textContent=u?"Halo, "+u.name:"Masuk";$("wgreet").textContent=u?"Masuk sebagai "+u.email:"atau lanjut sebagai tamu"}
 var wSmRaf=0;
 function wInitScroll(){
   var wc=$("wc");if(!wc)return;
@@ -1505,7 +1561,7 @@ function wInitScroll(){
       wSmRaf=requestAnimationFrame(tick);
     }
     wc.addEventListener("wheel",function(e){
-      if(wdone||e.ctrlKey)return;
+      if(wdone||e.ctrlKey||e.target.closest("textarea"))return;
       e.preventDefault();
       if(!active)currY=wc.scrollTop;
       var maxY=wc.scrollHeight-wc.clientHeight;
@@ -1517,6 +1573,7 @@ function wInitScroll(){
   gsap.registerPlugin(ScrollTrigger);
   [].forEach.call(wc.querySelectorAll(".w-split"),function(el){
     var txt=el.textContent.trim();if(!txt)return;
+    el.dataset.originalHeading=NexitaLanguage.original(el.firstChild);
     el.innerHTML=txt.split(/\s+/).map(function(w){return'<span class="w-word-wrap"><span class="w-word">'+esc(w)+'</span></span>'}).join(" ");
     var words=el.querySelectorAll(".w-word");
     if(wfast){gsap.set(words,{yPercent:0,opacity:1});return}
@@ -1544,12 +1601,14 @@ function wInitScroll(){
 function wreveal(){
   if(wdone)return;
   var wc=$("wc");wc.hidden=false;$("ws").classList.add("won");wAuthUI();wInitScroll();
+  if(resumeIntro && restored?.welcomeScroll>0)wc.scrollTop=restored.welcomeScroll;
   [].forEach.call(wc.querySelectorAll(".wl1,.wl2"),function(e,i){WA(e,[{transform:"translateY(105%)",opacity:0,filter:"blur(8px)"},{transform:"translateY(0)",opacity:1,filter:"blur(0px)"}],{duration:tm(950),delay:wfast?0:i*170,easing:"cubic-bezier(.2,.8,.2,1)"})});
   [].forEach.call(wc.querySelectorAll(".wi"),function(e,i){WA(e,[{opacity:0,transform:"translateY(22px)"},{opacity:1,transform:"none"}],{duration:tm(700),delay:wfast?0:350+i*140,easing:"cubic-bezier(.2,.8,.2,1)"})});
-  setTimeout(function(){var f=$("wgo");if(f)f.focus()},wfast?0:1100);
+  setTimeout(function(){var f=$("wgo");if(f&&$("am").hidden&&!f.disabled)f.focus({preventScroll:true})},wfast?0:1100);
 }
-function wfin(){
+function wfin(startTour=false){
   if(wdone)return;wdone=true;wskip=true;
+  history.replaceState({...history.state,welcomeOpen:false},"");
   if(wSmRaf)cancelAnimationFrame(wSmRaf);
   if(window.ScrollTrigger)ScrollTrigger.getAll().forEach(function(t){t.kill()});
   var ws=$("ws"),d=wfast?1:800;
@@ -1558,17 +1617,22 @@ function wfin(){
   ws.animate([{opacity:1},{opacity:0}],{duration:d,easing:"cubic-bezier(.5,0,.2,1)",fill:"forwards"}).finished.then(function(){
     wrun=false;ws.remove();removeEventListener("resize",wsz);
     document.body.style.overflow="";[].forEach.call(document.querySelectorAll("header,main,.pick,.hint"),function(e){e.inert=false});
+    if(startTour)tour.start();
   });
   holdLd=false;document.body.classList.remove("ld");wb=1;
+  if(onlineUser?.profile===null)editOnlineProfile();
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
 }
 async function wgo(){
+  if(wdone||$("wgo").disabled)return;
+  $("wgo").disabled=$("w-start").disabled=true;
+  const startTour=await tour.offer();
   if(wdone)return;
-  var cd=$("wcd");$("wgo").disabled=true;
+  var cd=$("wcd");
   WA($("wc"),[{opacity:1},{opacity:0,transform:"scale(.96)"}],{duration:tm(350)});
   wwt=1;
   if(!wfast){for(var n=3;n>0;n--){if(wdone)return;cd.textContent=n;await WA(cd,[{opacity:0,transform:"scale(1.7)"},{opacity:1,transform:"scale(1)",offset:.35},{opacity:0,transform:"scale(.7)"}],{duration:520,easing:"ease-out"})}}
-  wfin();
+  wfin(startTour);
 }
 async function nxIntro(){
   var ws=$("ws");if(!ws)return;
@@ -1578,30 +1642,53 @@ async function nxIntro(){
     document.body.style.overflow="hidden";
     [].forEach.call(document.querySelectorAll("header,main,.pick,.hint"),function(e){e.inert=true});
     wsz();addEventListener("resize",wsz);wrun=true;requestAnimationFrame(wloop);
-    var wOrb=[
-      {tag:"Planet 01 \u2022 0,39 SA",name:"Merkurius",desc:"Lintasan terdalam dan tercepat, menyelesaikan satu orbit hanya dalam 88 hari Bumi.",vel:"47,4 km/s",per:"88 hari"},
-      {tag:"Planet 02 \u2022 0,72 SA",name:"Venus",desc:"Berputar searah jarum jam dengan atmosfer tebal dan lintasan nyaris berbentuk lingkaran.",vel:"35,0 km/s",per:"224,7 hari"},
-      {tag:"Planet 03 \u2022 1,00 SA",name:"Bumi",desc:"Orbit stabil di zona layak huni dengan satu siklus penuh mengelilingi Matahari.",vel:"29,8 km/s",per:"365,2 hari"},
-      {tag:"Planet 04 \u2022 1,52 SA",name:"Mars",desc:"Planet merah dengan tahun hampir dua kali lebih panjang daripada tahun di Bumi.",vel:"24,1 km/s",per:"687 hari"},
-      {tag:"Planet 05 \u2022 5,20 SA",name:"Jupiter",desc:"Raksasa gas di luar sabuk asteroid yang membutuhkan hampir 12 tahun untuk satu orbit.",vel:"13,1 km/s",per:"11,9 tahun"}
-    ];
-    [].forEach.call(document.querySelectorAll(".wo-chip"),function(btn){
-      btn.addEventListener("click",function(){
-        var idx=+btn.dataset.wo,d=wOrb[idx];if(!d)return;
-        [].forEach.call(document.querySelectorAll(".wo-chip"),function(c){c.classList.toggle("is-active",c===btn)});
-        [].forEach.call(document.querySelectorAll(".worbit-radar .wring"),function(r){r.classList.toggle("is-active",+r.dataset.wo===idx)});
-        if($("wo-tag"))$("wo-tag").textContent=d.tag;
-        if($("wo-name"))$("wo-name").textContent=d.name;
-        if($("wo-desc"))$("wo-desc").textContent=d.desc;
-        if($("wo-vel"))$("wo-vel").textContent=d.vel;
-        if($("wo-per"))$("wo-per").textContent=d.per;
-      });
+    const worlds=$("w-world-list");
+    function previewWorld(i){
+      const planet=P[i];
+      const image=$("w-world-img"),info=$("w-world-info");
+      image.src=stills[i].src;
+      worlds.parentElement.style.setProperty("--world-color",planet.ac);
+      $("w-world-no").textContent="Planet 0"+(i+1)+" / 8";
+      $("w-world-name").textContent=planet.n;
+      $("w-world-fact").textContent=planet.f[0];
+      $("w-world-size").textContent=planet.d;
+      $("w-world-year").textContent=planet.yr;
+      Array.from(worlds.children).forEach((button,j)=>button.setAttribute("aria-pressed",i===j));
+      if(!wfast&&!reduce){
+        for(const el of [image,info]){
+          el.getAnimations().forEach(animation=>animation.cancel());
+          el.animate([{opacity:.25,transform:"translateY(8px)"},{opacity:1,transform:"none"}],{duration:320,easing:"ease-out"});
+        }
+      }
+    }
+    P.forEach((planet,i)=>{
+      const button=document.createElement("button");
+      button.type="button";
+      const icon=stills[i].cloneNode();
+      icon.alt="";
+      button.append(icon,planet.n);
+      button.onclick=()=>previewWorld(i);
+      worlds.append(button);
     });
-    $("wgo").onclick=wgo;
+    previewWorld(2);
+    $("w-medal").innerHTML=awardIcon("b1");
+    $("w-answers").onclick=e=>{
+      const choice=e.target.closest("button");
+      if(!choice)return;
+      for(const button of $("w-answers").children){
+        button.classList.toggle("right",button.dataset.id==="1");
+        button.classList.toggle("wrong",button===choice&&button.dataset.id!=="1");
+        button.setAttribute("aria-pressed",button===choice);
+      }
+      $("w-explain").textContent=choice.dataset.id==="1"?
+        "Benar! Venus punya atmosfer tebal yang memerangkap panas. Itu membuatnya lebih panas dari Merkurius.":
+        "Jawabannya Venus. Walau Merkurius lebih dekat ke Matahari, atmosfer tebal Venus memerangkap lebih banyak panas.";
+    };
+    $("w-start").onclick=$("wgo").onclick=wgo;
     var wPol={
-      privacy:{t:"Privacy Policy",b:"NEXITA menyimpan progres belajar, XP, dan preferensi tampilan secara lokal di browser Anda (localStorage). Email buletin yang dimasukkan hanya disimpan secara lokal untuk simulasi pendaftaran."},
+      privacy:{t:"Privacy Policy",b:"Progres belajar dan XP disimpan di akun online. Preferensi tampilan disimpan di browser. Masukan tamu disimpan tanpa nama. Jika kamu masuk, masukan terhubung dengan akunmu."},
       terms:{t:"Terms of Service",b:"NEXITA adalah platform edukasi tata surya gratis untuk pembelajaran mandiri. Seluruh simulasi orbit, data planet, dan kuis disediakan untuk keperluan edukasi."},
-      cookies:{t:"Cookies",b:"NEXITA menggunakan penyimpanan lokal browser untuk menjaga sesi belajar, pengaturan aksesibilitas, dan progres misi Anda tetap tersimpan."}
+      cookies:{t:"Cookies",b:"NEXITA menggunakan penyimpanan lokal browser untuk menjaga sesi masuk dan pengaturan aksesibilitas Anda tetap tersimpan."}
     };
     [].forEach.call(document.querySelectorAll("[data-wpolicy]"),function(a){
       a.addEventListener("click",function(e){
@@ -1610,15 +1697,42 @@ async function nxIntro(){
         var msg=$("wfmsg");if(msg)msg.textContent=item.t+" — "+item.b;
       });
     });
-    if($("wfform"))$("wfform").addEventListener("submit",function(e){
+    const feedback=$("feedback-form"),message=feedback.elements.message;
+    const status=$("feedback-status"),send=feedback.querySelector("button");
+    message.oninput=()=>{
+      $("feedback-count").textContent=message.value.length+" / 1000";
+      status.classList.remove("sent");
+      status.textContent="";
+    };
+    feedback.onsubmit=async e=>{
       e.preventDefault();
-      var inp=$("wfemail"),msg=$("wfmsg"),v=(inp?inp.value:"").trim();
-      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){if(msg)msg.textContent="Masukkan alamat email yang valid.";return}
-      try{localStorage.setItem("nx-news-email",v)}catch(err){}
-      if(msg)msg.textContent="Terima kasih! Email kamu terdaftar untuk buletin kosmos.";
-      if(inp)inp.value="";
-    });
-    $("wc").addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.id==="wnm")wgo()});
+      if(send.disabled)return;
+      const text=message.value.trim();
+      if(!text){
+        status.textContent="Tulis pesanmu dulu, ya.";
+        message.focus();
+        return;
+      }
+      send.disabled=message.readOnly=feedback.querySelector("fieldset").disabled=true;
+      status.classList.remove("sent");
+      status.textContent="Mengirim masukan…";
+      try{
+        const result=await account.feedback(feedback.elements.category.value,text,onlineUser?.id);
+        if(result==="sent"){
+          feedback.reset();
+          message.oninput();
+          status.classList.add("sent");
+          status.textContent="Terima kasih! Masukanmu sudah kami terima.";
+        }else if(result==="limited")status.textContent="Tunggu satu menit sejak kiriman terakhir sebelum mengirim lagi.";
+        else if(result==="session_changed")status.textContent="Status masuk berubah. Muat ulang halaman sebelum mengirim.";
+        else throw Error();
+      }catch{
+        status.textContent="Masukan belum terkirim. Coba lagi nanti.";
+      }finally{
+        send.disabled=message.readOnly=feedback.querySelector("fieldset").disabled=false;
+        window.ScrollTrigger?.refresh();
+      }
+    };
     addEventListener("keydown",function(e){if(e.key==="Escape"&&!wdone&&$("am").hidden){wfin()}});
     var wl=$("wl"),lgo=$("wlg"),tx=$("wtx");
     lgo.innerHTML=document.querySelector(".brand svg").outerHTML;
@@ -1626,7 +1740,7 @@ async function nxIntro(){
     try{await Promise.race([document.fonts.ready,sleep(1500)])}catch(e){}
     if(wdone)return;
     var svg=lgo.firstChild,pth=svg.querySelector(".nxp"),dots=svg.querySelectorAll(".nxd"),chs=tx.children;
-    if(wfast){
+    if(wfast||resumeIntro){
       lgo.style.opacity=1;tx.style.maxWidth="none";tx.style.marginLeft=".4em";[].forEach.call(chs,function(c){c.style.opacity=1});
       var a0=wl.getBoundingClientRect(),b0=document.querySelector(".brand").getBoundingClientRect();
       wl.style.transform="translate("+(b0.left+b0.width/2-a0.left-a0.width/2)+"px,"+(b0.top+b0.height/2-a0.top-a0.height/2)+"px) scale("+(b0.width/a0.width)+")";
@@ -1694,18 +1808,19 @@ function navInd(){
 $("rside").innerHTML=
   '<div class="rs-hd"><b>Menu NEXITA</b><button class="rs-x" id="rsx" aria-label="Tutup menu">✕</button></div>'+
   '<div class="rs-sec rs-mob"><span class="rs-lbl">Utama</span>'+
-    [].map.call(document.querySelectorAll(".links a[data-p]"),function(a){return'<a class="rs-p" href="'+a.getAttribute("href")+'" data-p="'+a.dataset.p+'">'+a.textContent+"</a>"}).join("")+
+    [].map.call(document.querySelectorAll(".links a[data-p]"),function(a){return'<a class="rs-p" href="'+a.getAttribute("href")+'" data-p="'+a.dataset.p+'">'+NexitaLanguage.original(a.firstChild)+"</a>"}).join("")+
   '</div>'+
   '<div class="rs-sec"><span class="rs-lbl">Eksplorasi &amp; Latihan</span>'+
     '<a href="#misi" data-p="misi"><span>Misi</span><small>Target XP</small></a><a href="#sejarah" data-p="sejarah"><span>Sejarah</span><small>Arsip</small></a>'+
     '<a href="#kuis" data-p="kuis"><span>Kuis</span><small>Uji ilmu</small></a>'+
     '<a href="#komando" data-p="komando"><span>Komando</span><small>Simulasi</small></a>'+
     '<a href="#lab" data-p="lab"><span>Lab</span><small>Riset & eksperimen</small></a>'+
-    '<a href="#tentang" data-p="tentang"><span>Tentang</span><small>Riset</small></a>'+
+    '<a href="#tentang" data-p="tentang"><span>Tentang</span><small>Kenali NEXITA</small></a>'+
   '</div>'+
   '<div class="rs-sec"><span class="rs-lbl">Akun &amp; Sistem</span>'+
     '<a href="#profil" data-p="profil"><span>Akun &amp; Penghargaan</span><small>XP</small></a>'+
-    '<a href="#setting" data-p="setting"><span>Pengaturan</span><small>Tema &amp; Data</small></a>'+
+    '    <a href="#peringkat" data-p="peringkat"><span>Papan peringkat</span><small>Level &amp; XP</small></a>'+
+  '<a href="#setting" data-p="setting"><span>Pengaturan</span><small>Tema &amp; Data</small></a>'+
   '</div>'+
   '<div class="rs-ft"><div class="rs-sec"><button id="mps">Masuk / Akun</button></div></div>';
 function rsToggle(e){e.stopPropagation();var o=!$("rside").classList.contains("open");navClose();if(o)rsOpen()}
@@ -1778,10 +1893,10 @@ var MISI=[
 ];
 var msEra="all";
 var archiveIndex=0;
-function recordStep(key){
+function recordStep(key){if(!onlineUser||tour.active)return;
   if(!PD.journey.includes(key)){PD.journey.push(key);psave()}
 }
-function trackPlanet(i){
+function trackPlanet(i){if(!onlineUser||tour.active)return;
   dq();
   PD.dq.planets|=1<<i;
   psave();dq();
@@ -1838,7 +1953,7 @@ function showHistoryReading(index){
       ${story.sources.map(([label,url])=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>`).join("")}
     </div>
     <div class="history-actions">
-      <button class="btn" id="history-done" ${learned?"disabled":""}>${learned?"✓ Dipelajari":"Tandai dipelajari"}</button>
+      <button class="btn" id="history-done" ${learned?"disabled":""}>${learned?"✓ Dipelajari":onlineUser?"Tandai dipelajari":"Masuk untuk menandai"}</button>
       <span id="history-count">${archiveCount()} dari ${MISI.length} arsip dipelajari</span>
     </div>
     <nav aria-label="Navigasi materi sejarah">
@@ -1848,6 +1963,7 @@ function showHistoryReading(index){
   archivePicture(reader,m);
   $("history-title").focus({preventScroll:true});
   $("history-done").onclick=function(){
+    if(!onlineUser)return requireAccount("history");
     markArchiveRead(index);
     this.disabled=true;
     this.textContent=$("history-state").textContent="✓ Dipelajari";
@@ -1870,28 +1986,36 @@ function misiShow(){
     <div aria-live="polite"><small>${m.yr} · ${eras[m.era]}</small><h3>${esc(m.t)}</h3><p>${esc(m.ds)}</p>
     <dl>${[["Tanggal",m.dt],["Pelaksana",m.ag],["Target / Lokasi",m.tg]].map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
     <aside><b>Dampak &amp; Fakta Menarik</b><p>${esc(m.fact)}</p></aside>
-    <div class="lesson-actions"><button class="btn" id="mark-read" ${read(archiveIndex)?"disabled":""}>${read(archiveIndex)?"✓ Dipelajari":"Tandai dipelajari"}</button><a class="ghost" id="related" href="${readingLink(archiveIndex)}">Baca materi <span aria-hidden="true">→</span></a></div></div></article>
+    <div class="lesson-actions"><button class="btn" id="mark-read" ${read(archiveIndex)?"disabled":""}>${read(archiveIndex)?"✓ Dipelajari":onlineUser?"Tandai dipelajari":"Masuk untuk menandai"}</button><a class="ghost" id="related" href="${readingLink(archiveIndex)}">Baca materi <span aria-hidden="true">→</span></a></div></div></article>
     <h3>Daftar Tonggak</h3><div class="archive-list">${list.map(i=>`<button data-archive="${i}" aria-pressed="${i===archiveIndex}"><small>${MISI[i].yr} ${read(i)?"✓":""}</small><strong>${esc(MISI[i].t)}</strong>${esc(MISI[i].short)}</button>`).join("")}</div>`;
   archivePicture($("msv"),m);
 }
 $("msv").onclick=function(e){
   var b=e.target.closest("button");if(!b)return;
+  if(b.id==="mark-read"&&!onlineUser)return requireAccount("history");
   if(b.id==="mark-read")markArchiveRead(archiveIndex);
   if(b.dataset.era){msEra=b.dataset.era;archiveIndex=-1}
   if(b.dataset.archive!==undefined)archiveIndex=+b.dataset.archive;
   misiShow();
   if(b.closest(".archive-list"))scrollTo(0,0);
 };
-var missionFilter="all";
+var missionFilter="all", missionDifficulty="all", missionSearch="";
 var MISSION_CARDS=[
- {id:"apollo-11",era:"1969 · Bulan",title:"Jejak Apollo 11: Bumi ke Bulan",desc:"Pelajari pengaruh Bulan terhadap Bumi dan bandingkan gravitasi antarplanet.",checks:[["moon","Selesaikan materi Bulan"],["earth","Bandingkan Bumi dengan planet lain"],["quiz","Selesaikan 1 sesi kuis"]],xp:40},
- {id:"cassini",era:"1997–2017 · Saturnus",title:"Ekspedisi Cassini ke Cincin Saturnus",desc:"Amati orbit Saturnus dan bandingkan ukurannya dengan planet batuan.",checks:[["saturn","Pilih Saturnus di Orbit"],["pair","Bandingkan Saturnus dan Bumi"],["planets","Selesaikan materi Planet Dalam & Luar"]],xp:50},
- {id:"rover",era:"1996–Kini · Mars",title:"Misi Rover ke Planet Merah",desc:"Periksa kecepatan Mars dan pelajari pendaratan Curiosity di Kawah Gale.",checks:[["mars","Pilih Mars di Orbit"],["year","Jalankan simulasi hingga 1 tahun"],["archive-6","Tandai arsip Curiosity dipelajari"]],xp:45},
- {id:"komando",era:"Simulasi · Sinyal-1",title:"Operasi Misi Komando Tata Surya",desc:"Pimpin awak wahana dan pertimbangkan dampak setiap keputusan terhadap tim.",checks:[["command","Buka Komando"],["scenario","Selesaikan skenario"]],xp:60},
- {id:"voyager",era:"1977–Kini · Tata Surya Luar",title:"Voyager: Menembus Heliopause",desc:"Lanjutkan ekspedisi ke batas tata surya setelah menyelesaikan misi Cassini.",checks:[["cassini","Selesaikan Ekspedisi Cassini"],["level","Capai Level 2 (150 XP)"],["study","Selesaikan 4 dari 6 materi"]],xp:80}
+ {id:"apollo-11",difficulty:"Sedang",minutes:15,era:"1969 · Bulan",title:"Jejak Apollo 11: Bumi ke Bulan",desc:"Pelajari pengaruh Bulan terhadap Bumi dan bandingkan gravitasi antarplanet.",checks:[["moon","Selesaikan materi Bulan"],["earth","Bandingkan Bumi dengan planet lain"],["quiz","Selesaikan 1 sesi kuis"]],xp:40},
+ {id:"cassini",difficulty:"Sedang",minutes:15,era:"1997–2017 · Saturnus",title:"Ekspedisi Cassini ke Cincin Saturnus",desc:"Amati orbit Saturnus dan bandingkan ukurannya dengan planet batuan.",checks:[["saturn","Pilih Saturnus di Orbit"],["pair","Bandingkan Saturnus dan Bumi"],["planets","Selesaikan materi Planet Dalam & Luar"]],xp:50},
+ {id:"rover",difficulty:"Sedang",minutes:12,era:"1996–Kini · Mars",title:"Misi Rover ke Planet Merah",desc:"Periksa kecepatan Mars dan pelajari pendaratan Curiosity di Kawah Gale.",checks:[["mars","Pilih Mars di Orbit"],["year","Jalankan simulasi hingga 1 tahun"],["archive-6","Tandai arsip Curiosity dipelajari"]],xp:45},
+ {id:"komando",difficulty:"Sulit",minutes:10,era:"Simulasi · Sinyal-1",title:"Operasi Misi Komando Tata Surya",desc:"Pimpin awak wahana dan pertimbangkan dampak setiap keputusan terhadap tim.",checks:[["command","Ambil keputusan pertama di Komando"],["scenario","Selesaikan skenario"]],xp:60},
+ {id:"voyager",difficulty:"Sulit",minutes:30,era:"1977–Kini · Tata Surya Luar",title:"Voyager: Menembus Heliopause",desc:"Lanjutkan ekspedisi ke batas tata surya setelah menyelesaikan misi Cassini.",checks:[["cassini","Selesaikan Ekspedisi Cassini"],["level","Capai Level 2 (150 XP)"],["study","Selesaikan 4 dari 6 materi"]],xp:80},
+ {id:"sputnik",difficulty:"Mudah",minutes:8,era:"1957 · Sputnik 1",title:"Sinyal dari orbit",desc:"Telusuri satelit pertama dan pelajari gerak orbit.",checks:[["archive-0","Baca arsip Sputnik 1"],["lesson-2","Selesaikan materi gravitasi dan orbit"]],xp:35},
+ {id:"vostok",difficulty:"Mudah",minutes:10,era:"1961 · Vostok 1",title:"Penerbangan Gagarin",desc:"Ikuti kisah penerbangan berawak dan uji pemahamanmu.",checks:[["archive-1","Baca arsip Vostok 1"],["quiz","Selesaikan 1 sesi kuis"]],xp:40},
+ {id:"hubble",difficulty:"Mudah",minutes:8,era:"1990 · Hubble",title:"Jarak menuju bintang",desc:"Pelajari cara mengukur jarak antarbintang bersama Hubble.",checks:[["archive-4","Baca arsip Hubble"],["lesson-3","Selesaikan materi satuan jarak"]],xp:45},
+ {id:"iss",difficulty:"Sedang",minutes:15,era:"1998 · ISS",title:"Kru di orbit Bumi",desc:"Pelajari sejarah ISS dan pimpin awak dalam simulasi.",checks:[["archive-5","Baca arsip ISS"],["scenario","Selesaikan skenario"]],xp:50},
+ {id:"artemis",difficulty:"Sedang",minutes:15,era:"2022 · Artemis I",title:"Kembali menuju Bulan",desc:"Hubungkan perjalanan Apollo dan Artemis lewat dua arsip dan materi Bulan.",checks:[["archive-2","Baca arsip Apollo 11"],["archive-8","Baca arsip Artemis I"],["moon","Selesaikan materi Bulan"]],xp:60}
 ];
+$("mission-search").addEventListener("input",function(){missionSearch=this.value;renderMissionCards()});
 function missionState(){
   var flags={moon:PD.l.includes(5),planets:PD.l.includes(1),quiz:PD.q.n>0,command:PD.k.n>0,scenario:PD.k.n>0,level:PD.x>=150,study:PD.l.length>=4};
+  PD.l.forEach(i=>flags["lesson-"+i]=true);
   return MISSION_CARDS.map(m=>{
     var checks=m.checks.map(([key,label])=>({key,label,met:flags[key]||PD.journey.includes(key)}));
     var claimed=PD.journey.includes("reward-"+m.id);
@@ -1903,42 +2027,58 @@ function missionState(){
 }
 function renderMissionCards(){
   var items=missionState(),count=status=>items.filter(m=>status==="all"||m.status===status).length;
-  $("mission-count").textContent=count("completed")+"/5 misi";
-  $("mission-progress").style.width=count("completed")*20+"%";
+  $("mission-count").textContent=count("completed")+"/"+items.length+" misi";
+  $("mission-progress").style.width=count("completed")/items.length*100+"%";
   document.querySelectorAll("[data-mfilter]").forEach(b=>{
     var key=b.dataset.mfilter;
     b.setAttribute("aria-pressed",key===missionFilter);
     b.removeAttribute("aria-selected");
     b.textContent=({all:"Semua",active:"Tersedia",completed:"Selesai",locked:"Terkunci"})[key]+" ("+count(key)+")";
   });
-  $("mission-cards").innerHTML=items.filter(m=>missionFilter==="all"||missionFilter===m.status).map(m=>{
+  var query=missionSearch.trim().toLocaleLowerCase();
+  var visible=items.filter(m=>(missionFilter==="all"||missionFilter===m.status)&&
+    (missionDifficulty==="all"||missionDifficulty===m.difficulty)&&
+    (!query||[m.title,m.desc,m.era,...m.checks.map(c=>c.label)].join(" ").toLocaleLowerCase().includes(query)));
+  document.querySelectorAll("[data-mdifficulty]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mdifficulty===missionDifficulty));
+  $("mission-results").textContent=visible.length+" / "+items.length+" misi";
+  $("mission-cards").innerHTML=visible.map(m=>{
     var n=m.checks.filter(c=>c.met).length,total=m.checks.length,locked=m.status==="locked",ready=m.status==="completed";
     return `<article class="mission-card ${m.status}">
       <div class="mission-icon" aria-hidden="true">${ready?"✓":locked?"◇":"✦"}</div>
       <div class="mission-copy"><div class="mission-meta"><span>${m.era}</span><b>${ready?"Selesai":locked?"Terkunci":"Tersedia"}</b></div>
       <h3>${m.title}</h3><p>${m.desc}</p>
+      <div class="mission-tags"><span class="mission-difficulty" data-difficulty="${m.difficulty}">${m.difficulty}</span><span>Estimasi waktu</span><b>${m.minutes} menit</b></div>
       <ul>${m.checks.map(c=>`<li class="${c.met?"checked":""}">${c.label}</li>`).join("")}</ul></div>
       <div class="mission-aside"><div><span>Progres syarat</span><b>${n}/${total} · +${m.xp} XP</b></div>
       <i><span style="width:${n/total*100}%"></span></i>
-      <button class="btn" data-mission="${m.id}" ${locked||m.claimed?"disabled":""}>${m.claimed?"✓ XP diterima":ready?"Klaim +"+m.xp+" XP":locked?"Terkunci":"Lanjutkan misi →"}</button></div></article>`;
-  }).join("")||'<p class="note">Belum ada misi pada filter ini.</p>';
+      <button class="btn" data-mission="${m.id}" ${onlineUser&&(locked||m.claimed)?"disabled":""}>${!onlineUser?'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> Masuk untuk mulai':m.claimed?"✓ XP diterima":ready?"Klaim +"+m.xp+" XP":locked?"Terkunci":"Lanjutkan misi →"}</button></div></article>`;
+  }).join("")||'<div class="mission-empty"><h3>Tidak ada misi yang cocok</h3><p>Coba kata kunci atau filter lain.</p><button class="btn ghost" data-mreset>Atur ulang filter</button></div>';
 }
 document.querySelector('[data-page="misi"]').onclick=function(e){
   var b=e.target.closest("button");if(!b)return;
   if(b.id==="mission-timeline-toggle"){location.hash="sejarah";return}
+  if(b.hasAttribute("data-mreset")){missionFilter="all";missionDifficulty="all";missionSearch="";$("mission-search").value="";renderMissionCards();return}
+  if(b.dataset.mdifficulty){missionDifficulty=b.dataset.mdifficulty;renderMissionCards();return}
   if(b.dataset.mfilter){missionFilter=b.dataset.mfilter;renderMissionCards();return}
   var m=missionState().find(m=>m.id===b.dataset.mission);
+  if(m&&!onlineUser)return requireAccount(m.id);
   if(!m||m.claimed||m.status==="locked")return;
-  if(!m.next){recordStep("reward-"+m.id);xp(m.xp,m.title);renderMissionCards();return}
+  if(!m.next){
+    PD.journey.push("reward-"+m.id);
+    xp(m.xp,m.title);
+    renderMissionCards();
+    return;
+  }
   var k=m.next.key;
+  if(k.startsWith("lesson-"))return openLesson(Number(k.slice(7)));
   if(k==="moon"||k==="planets")return openLesson(k==="moon"?5:1);
   if(k==="pair"||k==="earth"){
     initComparison();$("ca").value=2;$("cb").value=k==="pair"?5:3;
     location.hash="banding";
   }else if(["saturn","mars","year"].includes(k)){
     osel(k==="saturn"?5:3);location.hash="orbit";
-  }else if(k==="archive-6"){
-    archiveIndex=6;msEra="all";location.hash="sejarah";
+  }else if(k.startsWith("archive-")){
+    location.hash=readingLink(Number(k.slice(8)));
   }else if(k==="command"||k==="scenario")location.hash="komando";
   else if(k==="quiz"||k==="level")location.hash="kuis";
   else{lreadMode=false;lshow();location.hash="belajar"}
@@ -1973,7 +2113,9 @@ function settingShow(){
       ${toggle("stars","stars","Partikel bintang latar belakang","Tampilkan bintang saat mode hemat nonaktif.")}
       ${toggle("orbit-names","names","Label nama planet otomatis","Tampilkan nama planet setiap kali Orbit dibuka.")}
 
+      ${toggle("reward-sound","sound","Suara penghargaan","Putar bunyi saat mendapat XP dan naik level.")}
       ${toggle("sttoast","toast","Notifikasi XP &amp; lencana","Tampilkan pesan saat mendapat penghargaan.")}
+      <div class="set-row"><span><strong>Tur fitur NEXITA</strong><small>Kenali halaman utama dalam delapan langkah.</small></span><button class="ghost" id="sttour">Ulangi tur</button></div>
       <div class="set-row"><span><strong>Panduan pembuka</strong><small>Putar ulang pengenalan NEXITA.</small></span><button class="ghost" id="stintro">Lihat panduan</button></div>
     </section>
     <section class="card"><div class="library-heading"><h3>Aksesibilitas</h3><small id="pref-status" role="status">Tersimpan otomatis</small></div>
@@ -1985,9 +2127,9 @@ function settingShow(){
       <div class="read-preview"><small>Pratinjau keterbacaan</small><p>Saturnus mengorbit Matahari pada jarak rata-rata 9,54 AU dengan periode 29,5 tahun Bumi.</p></div>
     </section>
     <section class="card"><h3>Data &amp; Progres</h3>
-      <div class="set-row"><span><strong>${esc(pact().n)} · Level ${lvl(PD.x)}</strong><small>${PD.x} XP · ${PD.l.length}/6 materi selesai</small></span><a class="ghost" href="#profil">Kelola profil</a></div>
+      ${onlineUser?`<div class="set-row"><span><strong><span translate="${pact().id==="guest"?"yes":"no"}">${esc(pact().n)}</span> · Level ${lvl(PD.x)}</strong><small>${PD.x} XP · ${PD.l.length}/6 materi selesai</small></span><a class="ghost" href="#profil">Kelola profil</a></div>
       <span role="status" id="reset-status"></span>
-      <div class="set-row"><span><strong>Reset progres ${onlineUser?"akun online":"lokal"}</strong><small>Hapus XP, lencana, dan riwayat belajar ${onlineUser?"akun ini di semua perangkat":"profil aktif di perangkat ini"}.</small></span><button class="ghost" id="strst">Reset progres</button></div>
+      <div class="set-row"><span><strong>Reset progres akun online</strong><small>Hapus XP, lencana, dan riwayat belajar akun ini di semua perangkat.</small></span><button class="ghost" id="strst">Reset progres</button></div>`:`<div class="set-row"><span><strong>Mode tamu</strong><small>Masuk untuk menyimpan progres.</small></span><button class="ghost" id="settings-login">Masuk</button></div>`}
     </section>`;
   syncGraphicChoices();
   $("setv").onchange=function(e){
@@ -1997,10 +2139,12 @@ function settingShow(){
     SET[key]=+e.target.checked;sapply();
   };
   $("stsz").onclick=function(e){var b=e.target.closest("[data-sz]");if(b){SET.sz=+b.dataset.sz;sapply()}};
+  $("sttour").onclick=()=>tour.start();
   $("stintro").onclick=()=>{
     history.replaceState({...history.state,replayIntro:true},"");
     location.reload();
   };
+  if(!onlineUser){$("settings-login").onclick=()=>authOpen("masuk");return}
   $("strst").onclick=function(){
     if(this.dataset.ok!=="1"){this.dataset.ok="1";this.textContent="Klik lagi untuk menghapus";return}
     PD=emp();done=PD.l;li=0;lreadMode=false;psave();av();lshow();resetCommand();
@@ -2008,8 +2152,35 @@ function settingShow(){
   };
 }
 
-var account,onlineUser,guestCopy,syncText,otpTimer,hideAuth;
+var account,onlineUser,syncText,otpTimer,hideAuth;
+function editOnlineProfile(){
+  const user=onlineUser;
+  if(!user)return;
+  if(user.profileError){location.reload();return}
+  if(user.profile===undefined){toast("Profil sedang dimuat.");return}
+  account.editProfile(user,profile=>{
+    if(onlineUser!==user)return;
+    const first=!user.profile;
+    accountUI.profile(profile);
+    toast(first?"Selamat menjelajah, "+user.name+"!":"Profil tersimpan.");
+  });
+}
 const accountUI = {
+  profile(profile){
+    onlineUser.profile=profile;
+    if(cp==="peringkat")lbDraw();
+    if(profile){
+      onlineUser.name=onlineUser.n=profile.display_name;
+      onlineUser.photo=profile.photo;
+      av();afterAuth();
+      if(cp==="setting")settingShow();
+    }else if(!$("ws") || wdone) editOnlineProfile();
+  },
+  profileError(){
+    onlineUser.profileError=true;
+    if(cp==="profil")prof();
+    toast("Profil belum bisa dimuat. Progres tetap bisa digunakan.");
+  },
   notice:toast,
   status(message){
     syncText=message;
@@ -2019,52 +2190,74 @@ const accountUI = {
   merge(progress){
     mergeIn(progress);done=PD.l;av();lprog();lshow();
     if(cp==="profil")prof();
+    if(cp==="misi")renderMissionCards();
   },
   enter(user,progress){
     try{localStorage.setItem("nx-intro-seen","1")}catch{}
-    const wasOpen=!$("am").hidden;
+    const wasOpen=$("am").classList.contains("open");
+
+    onlineUser={id:user.id,n:user.name,name:user.name,email:user.email,c:"#f6c98f",created:user.created,photo:user.photo,googlePhoto:user.photo};
+
     if(wasOpen)authClose();
-    guestCopy=PF.a==="guest" && (PD.x||PD.l.length||PD.q.n||PD.journey.length||PD.k.n) ? PD : null;
-    clearSess();
-    onlineUser={id:user.id,n:user.name,name:user.name,email:user.email,c:COLS[0],created:user.created,photo:user.photo};
-    PF.a=user.id;
     PD=norm(progress);
-    if(guestCopy && !hasGuestProgress(guestCopy,PD))guestCopy=null;
+
     done=PD.l;
     syncText="Progres tersimpan di akunmu.";
     if(!progress)psave();
     av();lprog();lshow();afterAuth();
-    if(cp==="setting")settingShow();
-    if(cp==="misi")renderMissionCards();
-    if(cp==="kuis")quizSetup();
-    if(cp==="komando" && commandProfile!==PD){resetCommand();recordStep("command")}
-    if(cp==="orbit")trackPlanet(sel);
-    if(cp==="banding")cmpRender();
+    refreshAccountViews();
+    yrs=0;
     if(wasOpen){
-      if($("ws"))wfin();
+      if($("ws")&&!wdone)wfin();
       toast("Selamat datang, "+user.name);
-      if(guestCopy && cp!=="profil")toast("Progres tamu bisa digabungkan melalui Profil.");
     }
   },
   leave(){
-    onlineUser=null;guestCopy=null;profileTab="Ringkasan";
-    pswitch("guest");afterAuth();
-    if(cp==="kuis")quizSetup();
-    if(cp==="setting")settingShow();
+    $("nx-editor")?.close();
+    NexitaProfile.release(onlineUser?.photo);
+    onlineUser=null;profileTab="Ringkasan";
+    PD=emp();done=PD.l;
+    av();lprog();lshow();afterAuth();refreshAccountViews();
+    if(cp==="peringkat")lbDraw();
     toast("Kamu sudah keluar.");
   }
 };
-function hasGuestProgress(guest,saved){
-  return guest.x>saved.x || guest.k.n>saved.k.n || guest.s.m>saved.s.m ||
-    ["l","b","journey"].some(key=>guest[key].some(item=>!saved[key].includes(item))) ||
-    Object.keys(guest.q).some(field=>guest.q[field]>saved.q[field]);
+function refreshAccountViews(){
+  if(cp==="setting")settingShow();
+  if(cp==="kuis")quizSetup();
+  if(cp==="sejarah")misiShow();
+  if(cp==="materi-sejarah")showHistoryReading(archiveIndex);
+  if(cp==="komando")resetCommand();
+  if(cp==="misi"){
+    if(onlineUser && pendingMission){
+      missionSearch=$("mission-search").value="";
+      missionFilter=missionDifficulty="all";
+    }
+    renderMissionCards();
+    const selected=Array.from($("mission-cards").querySelectorAll("[data-mission]")).find(b=>b.dataset.mission===pendingMission);
+    if(selected){
+      const card=selected.closest("article");
+      card.tabIndex=-1;card.focus({preventScroll:true});card.scrollIntoView({block:"center"});
+    }
+  }
+  pendingMission=null;
 }
-function importGuest(){
-  if(!guestCopy)return;
-  mergeIn(guestCopy);
-  guestCopy=null;
-  done=PD.l;av();lprog();lshow();prof();
-  toast("Progres digabungkan. Salinan tamu tetap tersedia.");
+var pendingMission=null;
+function requireAccount(target){
+  pendingMission=target;
+  authOpen("gate");
+}
+function renderGate(){
+  const historyAction=pendingMission==="history";
+  $("amc").innerHTML=`<div class="auth-sky">
+    <span class="kicker">NEXITA</span>
+    <button class="amx" id="amx" type="button" aria-label="Tutup">×</button>
+    <h2 id="amt">${historyAction?"Masuk untuk menandai materi":"Masuk untuk memulai misi"}</h2>
+  </div><div class="gate-content">
+    <p>Simpan progres belajarmu, kumpulkan XP, dan raih penghargaan bersama NEXITA.</p>
+    <button class="btn wide" type="button" data-m="masuk">Masuk atau daftar</button>
+    <button class="lk" id="agst" type="button">Nanti saja</button>
+  </div>`;
 }
 
 let nextSend=0;
@@ -2091,7 +2284,7 @@ function renderOnline(){
         <button type="button" id="aresend" class="lk" data-login="send">Kirim ulang</button></div>`:`
         <small>Jika email belum terdaftar, akun dibuat setelah verifikasi.</small>
         <button type="button" class="lk" id="agst">Lanjut sebagai tamu</button>
-        ${aload().users.length?'<button type="button" class="lk" data-m="lokal">Masuk ke akun lokal lama</button>':""}`}
+        `}
     </form>`;
   if(verify){
     const tick=()=>{
@@ -2124,96 +2317,27 @@ async function onlineSubmit(method){
   }catch(e){err.textContent=e.message}
   finally{form.removeAttribute("aria-busy");buttons.forEach(b=>b.disabled=false)}
 }
-/*AUTH-CORE-START*/
-var AK="nexita-auth",SK="nexita-sess",AT="nexita-att",SESS_DAYS=30;
-function aload(){try{var a=JSON.parse(localStorage.getItem(AK));if(a&&Array.isArray(a.users))return a}catch(e){}return{v:1,users:[]}}
-function asave(a){try{localStorage.setItem(AK,JSON.stringify(a))}catch(e){}}
-function b64(buf){var s="",b=new Uint8Array(buf);for(var i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s)}
-function unb64(t){var s=atob(t),b=new Uint8Array(s.length);for(var i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return b}
-function rnd(n){return crypto.getRandomValues(new Uint8Array(n))}
-async function hpw(pw,salt,it){var k=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]);return b64(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:salt,iterations:it||150000},k,256))}
-function rcode(){var al="ABCDEFGHJKMNPQRSTVWXYZ23456789",b=rnd(12),s="";for(var i=0;i<12;i++){s+=al[b[i]%al.length];if(i%4===3&&i<11)s+="-"}return"NX-"+s}
-function normCode(c){var n=String(c).toUpperCase().replace(/[^A-Z0-9]/g,"");if(n.length===12)n="NX"+n;return n}
-function sess(){var r=null;try{r=JSON.parse(sessionStorage.getItem(SK)||localStorage.getItem(SK))}catch(e){}if(r&&Date.now()-r.t>SESS_DAYS*864e5)return null;return r}
-function authUser(){if(onlineUser)return onlineUser;var s=sess();if(!s)return null;return aload().users.filter(function(x){return x.id===s.uid})[0]||null}
-function setSess(uid,remember){try{sessionStorage.removeItem(SK);localStorage.removeItem(SK);(remember?localStorage:sessionStorage).setItem(SK,JSON.stringify({uid:uid,t:Date.now()}))}catch(e){}}
-function clearSess(){try{sessionStorage.removeItem(SK);localStorage.removeItem(SK)}catch(e){}}
-function attGet(){try{return JSON.parse(localStorage.getItem(AT))||{}}catch(e){return{}}}
-function attPut(a){try{localStorage.setItem(AT,JSON.stringify(a))}catch(e){}}
-function attFail(k){var a=attGet(),r=a[k]||{c:0,u:0};if(r.u&&Date.now()>r.u)r={c:0,u:0};r.c++;if(r.c>=5){r.u=Date.now()+30000;r.c=0}a[k]=r;attPut(a)}
-function attLeft(k){var r=attGet()[k];return r&&r.u>Date.now()?Math.ceil((r.u-Date.now())/1000):0}
-function attOk(k){var a=attGet();delete a[k];attPut(a)}
+function authUser(){return onlineUser||null}
 function okEmail(e){return/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)}
-function pwErr(p){if(p.length<8)return"Kata sandi minimal 8 karakter.";if(!/[A-Za-z]/.test(p)||!/\d/.test(p))return"Gunakan kombinasi huruf dan angka.";return""}
-function pwScore(p){if(!p)return 0;var n=(p.length>=8?1:0)+(p.length>=12?1:0)+(/[a-z]/.test(p)&&/[A-Z]/.test(p)?1:0)+(/\d/.test(p)?1:0)+(/[^A-Za-z0-9]/.test(p)?1:0);return n<=1?1:n===2?2:n===3?3:4}
-async function aSignin(email,pw,remember){
-  email=email.trim().toLowerCase();var w=attLeft(email);
-  if(w)throw new Error("Terlalu banyak percobaan. Coba lagi dalam "+w+" detik.");
-  var u=aload().users.filter(function(x){return x.email===email})[0],ok=false;
-  if(u)ok=(await hpw(pw,unb64(u.salt)))===u.hash;else await hpw(pw,rnd(16));
-  if(!ok){attFail(email);throw new Error("Email atau kata sandi salah.")}
-  attOk(email);setSess(u.id,remember);
-  if(!PF.l.some(function(x){return x.id===u.id}))PF.l.push({id:u.id,n:u.name,c:COLS[PF.l.length%COLS.length],auth:1});
-  pswitch(u.id);return u;
-}
-async function aReset(email,code,pw){
-  email=email.trim().toLowerCase();var k="r:"+email,w=attLeft(k);
-  if(w)throw new Error("Terlalu banyak percobaan. Coba lagi dalam "+w+" detik.");
-  var a=aload(),u=a.users.filter(function(x){return x.email===email})[0],ok=false;
-  if(u)ok=(await hpw(normCode(code),unb64(u.rsalt),100000))===u.rhash;else await hpw(String(code),rnd(16),100000);
-  if(!ok){attFail(k);throw new Error("Email atau kode pemulihan tidak cocok.")}
-  attOk(k);var salt=rnd(16),rs=rnd(16),rc=rcode();
-  u.salt=b64(salt);u.hash=await hpw(pw,salt);u.rsalt=b64(rs);u.rhash=await hpw(normCode(rc),rs,100000);asave(a);
-  return rc;
-}
-async function aChangePw(oldp,newp){
-  var a=aload(),s=sess(),u=a.users.filter(function(x){return s&&x.id===s.uid})[0];
-  if(!u)throw new Error("Kamu belum masuk.");
-  if((await hpw(oldp,unb64(u.salt)))!==u.hash)throw new Error("Kata sandi lama salah.");
-  var salt=rnd(16);u.salt=b64(salt);u.hash=await hpw(newp,salt);asave(a);
-}
-function aRename(nm){
-  var a=aload(),s=sess(),u=a.users.filter(function(x){return s&&x.id===s.uid})[0];if(!u)return;
-  u.name=nm.trim().slice(0,20);asave(a);
-  PF.l.forEach(function(x){if(x.id===u.id)x.n=u.name});psave();av();
-}
-async function aDelete(pw){
-  var a=aload(),s=sess(),u=a.users.filter(function(x){return s&&x.id===s.uid})[0];
-  if(!u)throw new Error("Kamu belum masuk.");
-  if((await hpw(pw,unb64(u.salt)))!==u.hash)throw new Error("Kata sandi salah.");
-  a.users=a.users.filter(function(x){return x.id!==u.id});asave(a);
-  PF.l=PF.l.filter(function(x){return x.id!==u.id});try{localStorage.removeItem("sinyal-d-"+u.id)}catch(e){}
-  clearSess();pswitch("guest");
-}
-function aSignout(){clearSess();pswitch("guest")}
-/*AUTH-CORE-END*/
+
 
 /* akun: antarmuka */
-var amMode="masuk",amOpts={},amPrev=null,amInert=[],amBusy=false;
+var amMode="masuk",amOpts={},amPrev=null,amInert=[];
 function fld(id,label,type,ac,ph,val){return`<label class="fl"><span>${label}</span><input id="${id}" type="${type}" autocomplete="${ac}" placeholder="${ph||""}" value="${esc(val||"")}"></label>`}
-function pwf(id,label,ac){return`<label class="fl"><span>${label}</span><div class="pw"><input id="${id}" type="password" autocomplete="${ac}"><button type="button" class="pwt" data-t="${id}" aria-label="Tampilkan kata sandi">Lihat</button></div></label>`}
-function strengthHtml(){return'<div class="pwm"><i id="pwi"></i></div><div class="pwl" id="pwl"></div>'}
 function amRender(){
   clearInterval(otpTimer);
-  $("amc").classList.toggle("cloud",["masuk","otp"].includes(amMode));
-  if(["masuk","otp"].includes(amMode))return renderOnline();
-  var m=amMode,o=amOpts,h="",T={lokal:"Akun lokal lama",lupa:"Atur ulang kata sandi",kode:"Simpan kode pemulihan",ubah:"Ubah nama",sandi:"Ubah kata sandi",hapus:"Hapus akun"},cu=authUser();
-  if(m==="lokal")h='<button class="lk" type="button" data-m="masuk">&larr; Masuk dengan Google atau email</button>'+'<form id="amf" novalidate>'+fld("ae","Email","email","email","nama@email.com",o.email)+pwf("ap","Kata sandi","current-password")+'<div class="frow"><label class="ckb"><input type="checkbox" id="ar" checked> Ingat saya</label><button type="button" class="lk" data-m="lupa">Lupa kata sandi?</button></div><p class="fe" id="aerr" role="alert"></p><button class="btn wide" type="submit" id="asb">Masuk</button><button class="ghost wide" type="button" id="agst">Lanjut sebagai tamu</button></form>';
-  else if(m==="lupa")h='<form id="amf" novalidate><p class="note" style="margin:0 0 1rem">Masukkan email dan kode pemulihan yang kamu simpan saat mendaftar. Tidak ada email yang dikirim karena akun tersimpan di perangkat ini.</p>'+fld("ae","Email","email","email","nama@email.com",o.email)+fld("ak","Kode pemulihan","text","off","NX-XXXX-XXXX-XXXX")+pwf("ap","Kata sandi baru","new-password")+strengthHtml()+pwf("ap2","Ulangi kata sandi baru","new-password")+'<p class="fe" id="aerr" role="alert"></p><button class="btn wide" type="submit" id="asb">Atur ulang</button><button class="ghost wide" type="button" data-m="lokal">Kembali ke Masuk</button></form>';
-  else if(m==="kode")h='<p class="note" style="margin:0">'+(o.kind==="reset"?"Kata sandi diperbarui. Kode lama tidak berlaku lagi, simpan kode baru ini.":"Akun berhasil dibuat.")+' Simpan kode ini di tempat aman. Kode dipakai jika kamu lupa kata sandi dan hanya ditampilkan sekali.</p><div class="rcode" id="rcd">'+esc(o.code||"")+'</div><button class="ghost wide" type="button" id="acp">Salin kode</button><label class="ckb" style="margin-top:.8rem"><input type="checkbox" id="ack"> Saya sudah menyimpan kode ini</label><button class="btn wide" type="button" id="aok" disabled>Lanjut</button>';
-  else if(m==="ubah")h='<form id="amf" novalidate>'+fld("an","Nama panggilan","text","nickname","",cu?cu.name:"")+'<p class="fe" id="aerr" role="alert"></p><button class="btn wide" type="submit" id="asb">Simpan</button></form>';
-  else if(m==="sandi")h='<form id="amf" novalidate>'+pwf("ao","Kata sandi lama","current-password")+pwf("ap","Kata sandi baru","new-password")+strengthHtml()+pwf("ap2","Ulangi kata sandi baru","new-password")+'<p class="fe" id="aerr" role="alert"></p><button class="btn wide" type="submit" id="asb">Perbarui kata sandi</button></form>';
-  else if(m==="hapus")h='<form id="amf" novalidate><p class="note" style="margin:0 0 1rem">Akun, kata sandi, dan seluruh progres akun ini akan dihapus dari perangkat ini dan tidak bisa dikembalikan. Masukkan kata sandi untuk melanjutkan.</p>'+pwf("ap","Kata sandi","current-password")+'<p class="fe" id="aerr" role="alert"></p><button class="btn wide" type="submit" id="asb">Hapus akun permanen</button></form>';
-  $("amc").innerHTML='<div class="amh"><div class="amt" id="amt">'+T[m]+'</div><button class="amx" id="amx" type="button" aria-label="Tutup">×</button></div>'+h;
+  $("amc").classList.add("cloud");
+  if(amMode==="gate")renderGate();else renderOnline();
 }
 function authOpen(mode,o){
   if(!(window.crypto&&crypto.subtle)){toast("Browser ini tidak mendukung penyimpanan akun yang aman. Buka lewat https.");return}
   clearTimeout(hideAuth);amMode=mode;amOpts=o||{};amPrev=document.activeElement;amRender();
   var am=$("am");am.hidden=false;
-  amInert=[];[].forEach.call(document.querySelectorAll("header,main,.pick,.hint,#ws"),function(e){if(!e.inert){e.inert=true;amInert.push(e)}});
+  amInert=[];[].forEach.call(document.querySelectorAll("header,main,.pick,.hint,#ws,#mobile-dock"),function(e){if(!e.inert){e.inert=true;amInert.push(e)}});
   requestAnimationFrame(function(){am.classList.add("open");var f=$("amc").querySelector("input:not([type=checkbox]),button.btn");if(f)f.focus()});
 }
 function authClose(){
+  if(!onlineUser)pendingMission=null;
   clearInterval(otpTimer);
   var am=$("am");am.classList.remove("open");
   amInert.forEach(function(e){e.inert=false});amInert=[];
@@ -2223,86 +2347,32 @@ function authClose(){
 function sgnUI(){var u=authUser();if($("sgn"))$("sgn").hidden=!!u;if($("mps"))$("mps").hidden=!!u}
 function afterAuth(){sgnUI();wAuthUI();if(cp==="profil")prof()}
 function authAct(a){
-  if(onlineUser){if(a==="out")account.logout();else if(a==="importGuest")importGuest();else if(a==="rename")authOpen("ubah");else if(a==="reconcile")account.reconcile();return}
-  if(a==="rename")authOpen("ubah");else if(a==="pw")authOpen("sandi");else if(a==="hapus")authOpen("hapus");
-  else if(a==="masuk")authOpen("masuk");
-  else if(a==="out"){aSignout();toast("Kamu sudah keluar.");afterAuth()}
+  if(onlineUser){if(a==="out")account.logout();else if(a==="rename")editOnlineProfile();else if(a==="reconcile")account.reconcile();return}
+  if(a==="masuk")authOpen("masuk");
 }
 function acctCard(){
   var u=authUser();
 
-  if(!u)return '<div class="card"><div><h3>Akun NEXITA</h3><p class="note">Gunakan Google atau kode email untuk melanjutkan belajar di perangkat lain.</p><button class="btn" data-act="masuk">Masuk atau daftar &rarr;</button></div></div>';
-  if(onlineUser)return `<section class="pf-box pf-settings"><h3>Informasi akun</h3>
+
+  return `<section class="pf-box pf-settings"><h3>Informasi akun</h3>
     <ul class="kv"><li><span>Nama tampilan</span><b>${esc(u.name)}</b></li><li><span>Email</span><b>${esc(u.email)}</b></li>
     ${u.created?'<li><span>Bergabung</span><b>'+new Date(u.created).toLocaleDateString("id-ID",{dateStyle:"long"})+'</b></li>':""}</ul>
-    <div class="nv"><button class="btn" data-act="rename">Ubah nama</button><button class="ghost" data-act="out">Keluar</button></div>
+    <div class="nv"><button class="btn" data-act="rename">Edit profil</button><button class="ghost" data-act="out">Keluar</button></div>
     </section><section class="pf-box"><h3>Sinkronisasi perangkat</h3><p class="note">Masuk dengan akun yang sama di perangkat lain untuk memuat progres terakhir yang sudah tersimpan.</p><a href="#setting" class="pf-link">Buka pengaturan →</a></section>`;
-  return'<div class="card"><div><h3>Akun NEXITA</h3><ul class="kv"><li><span>Nama</span><b>'+esc(u.name)+'</b></li><li><span>Email</span><b>'+esc(u.email)+'</b></li><li><span>Dibuat</span><b>'+new Date(u.created).toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})+'</b></li></ul><div class="nv"><button class="ghost" data-act="rename">Ubah nama</button><button class="ghost" data-act="pw">Ubah kata sandi</button><button class="ghost" data-act="out">Keluar</button><button class="ghost" data-act="hapus">Hapus akun</button></div><p class="note">Akun tersimpan di perangkat ini (kata sandi di-hash), bukan di server.</p></div></div>';
+
 }
-async function amSubmit(){
-  if(amBusy)return;
-  var m=amMode,err=$("aerr"),btn=$("asb"),label=btn?btn.textContent:"",v=function(id){return $(id)?$(id).value:""};
-  err.textContent="";
-  function bad(t){err.textContent=t}
-  function pwCheck(){var e=pwErr(v("ap"));if(e){bad(e);return false}if(v("ap")!==v("ap2")){bad("Kata sandi tidak sama.");return false}return true}
-  try{
-    if(m==="lokal"){
-      if(!okEmail(v("ae").trim()))return bad("Masukkan email yang valid.");
-      if(!v("ap"))return bad("Masukkan kata sandi.");
-      amBusy=true;btn.disabled=true;btn.textContent="Memproses...";
-      var u=await aSignin(v("ae"),v("ap"),$("ar").checked);
-      amBusy=false;authClose();toast("Selamat datang kembali, "+u.name);afterAuth();
-    }else if(m==="lupa"){
-      if(!okEmail(v("ae").trim()))return bad("Masukkan email yang valid.");
-      if(normCode(v("ak")).length!==14)return bad("Kode pemulihan tidak lengkap.");
-      if(!pwCheck())return;
-      amBusy=true;btn.disabled=true;btn.textContent="Memproses...";
-      var nc=await aReset(v("ae"),v("ak"),v("ap"));
-      amBusy=false;amMode="kode";amOpts={code:nc,kind:"reset"};amRender();
-    }else if(m==="ubah"){
-      if(v("an").trim().length<2)return bad("Nama minimal 2 karakter.");
-      const name=v("an").trim();
-      if(name.length>20)return bad("Nama maksimal 20 karakter.");
-      if(onlineUser){
-        amBusy=true;btn.disabled=true;
-        const user=onlineUser;
-        await account.rename(name);
-        amBusy=false;
-        if(onlineUser!==user)return;
-        user.name=user.n=name;av();
-      }else aRename(name);
-      authClose();toast("Nama diperbarui.");afterAuth();
-    }else if(m==="sandi"){
-      if(!v("ao"))return bad("Masukkan kata sandi lama.");
-      if(!pwCheck())return;
-      amBusy=true;btn.disabled=true;btn.textContent="Memproses...";
-      await aChangePw(v("ao"),v("ap"));
-      amBusy=false;authClose();toast("Kata sandi diperbarui.");
-    }else if(m==="hapus"){
-      if(!v("ap"))return bad("Masukkan kata sandi.");
-      amBusy=true;btn.disabled=true;btn.textContent="Menghapus...";
-      await aDelete(v("ap"));
-      amBusy=false;authClose();toast("Akun dihapus.");afterAuth();
-    }
-  }catch(e){
-    amBusy=false;if(btn){btn.disabled=false;btn.textContent=label}bad(e&&e.message?e.message:"Terjadi kesalahan.");
-  }
-}
+
 $("am").addEventListener("click",function(e){
   var t=e.target;
   const action=t.closest("[data-login]");if(action){onlineSubmit(action.dataset.login);return}
   if(t.classList.contains("amb")||t.closest("#amx")){authClose();return}
   var b=t.closest("[data-m]");if(b){amMode=b.dataset.m;amOpts={};amRender();var f=$("amc").querySelector("input:not([type=checkbox])");if(f)f.focus();return}
-  var pt=t.closest(".pwt");if(pt){var i=$(pt.dataset.t),sh=i.type==="password";i.type=sh?"text":"password";pt.textContent=sh?"Sembunyi":"Lihat";return}
+
   if(t.id==="agst"){authClose();return}
-  if(t.id==="acp"){var c=$("rcd").textContent,ok=function(){toast("Kode disalin.")},no=function(){toast("Salin kode secara manual dari kotak di atas.")};try{navigator.clipboard.writeText(c).then(ok,no)}catch(x){no()}return}
-  if(t.id==="aok"){authClose();afterAuth()}
+
 });
-$("am").addEventListener("submit",function(e){e.preventDefault();if(amMode==="masuk"||amMode==="otp")onlineSubmit(amMode==="otp"?"verify":"send");else amSubmit()});
-$("am").addEventListener("input",function(e){
-  if(e.target.id==="ap"&&$("pwi")){var sc=pwScore(e.target.value),L=["","Lemah","Cukup","Baik","Kuat"],C=["","#ff7a6b","#ffb454","#b9d96b","#7bd88f"];$("pwi").style.width=sc*25+"%";$("pwi").style.background=C[sc];$("pwl").textContent=sc?"Kekuatan: "+L[sc]:""}
-});
-$("am").addEventListener("change",function(e){if(e.target.id==="ack")$("aok").disabled=!e.target.checked});
+$("am").addEventListener("submit",function(e){e.preventDefault();if(amMode==="masuk"||amMode==="otp")onlineSubmit(amMode==="otp"?"verify":"send");});
+
 $("am").addEventListener("keydown",function(e){
   if(e.key==="Escape"){authClose();return}
   if(e.key!=="Tab")return;
@@ -2312,7 +2382,7 @@ $("am").addEventListener("keydown",function(e){
 });
 $("sgn").onclick=function(){authOpen("masuk")};
 if($("wsg"))$("wsg").onclick=function(){var u=authUser();if(u){wfin();location.hash="#profil"}else authOpen("masuk")};
-if(pact().auth&&!authUser()){PF.a="guest";pload();done=PD.l;psave();av();lprog();lshow()}
+
 sgnUI();
 
 /* router */
@@ -2331,11 +2401,86 @@ const symbols=[
   "M6 7a5 5 0 1 0 .01 10A5 5 0 0 0 6 7M18 7a5 5 0 1 0 .01 10A5 5 0 0 0 18 7"
 ];
 document.querySelectorAll("#pill .links a").forEach((link,i)=>{
-  const item=link.cloneNode(true);
+  const item=link.cloneNode(false);
+  item.textContent=NexitaLanguage.original(link.firstChild);
   item.insertAdjacentHTML("afterbegin",'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+symbols[i]+'"/></svg>');
   dock.append(item);
 });
 $("nav").after(dock);
+// Keep the real links accessible while one shared highlight follows the pointer.
+const dockLinks=Array.from(dock.querySelectorAll("a"));
+let dockGesture=null,ignoreDockClick=false;
+function paintDock(position){
+  const nearest=Math.round(position);
+  dock.classList.toggle("has-selection",position>=0);
+  if(position>=0)dock.style.setProperty("--dock-index",position);
+  dockLinks.forEach((link,i)=>link.classList.toggle("dock-selected",i===nearest));
+}
+function syncDock(page){
+  if(!dockGesture)paintDock(dockLinks.findIndex(link=>link.dataset.p===page));
+}
+function clearDockGesture(){
+  const g=dockGesture;
+  if(!g)return;
+  clearTimeout(g.timer);
+  dockGesture=null;
+  dock.classList.remove("dock-held","dock-dragging");
+  if(g.link.hasPointerCapture(g.id))g.link.releasePointerCapture(g.id);
+}
+function cancelDockGesture(){
+  if(!dockGesture)return;
+  ignoreDockClick=true;
+  clearDockGesture();
+  syncDock(cp);
+}
+dock.addEventListener("pointerdown",e=>{
+  const link=e.target.closest("a");
+  if(!link||!e.isPrimary||e.button!==0||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
+  ignoreDockClick=false;
+  const first=dockLinks[0].getBoundingClientRect();
+  const step=dockLinks[1].getBoundingClientRect().left-first.left;
+  const g=dockGesture={link,id:e.pointerId,start:e.clientX,top:e.clientY,center:first.left+first.width/2,step,index:dockLinks.indexOf(link)};
+  link.setPointerCapture(g.id);
+  g.timer=setTimeout(()=>{
+    dock.classList.add("dock-held");
+    paintDock(g.index);
+  },150);
+});
+dock.addEventListener("pointermove",e=>{
+  const g=dockGesture;
+  if(!g||g.id!==e.pointerId)return;
+  const dx=Math.abs(e.clientX-g.start),dy=Math.abs(e.clientY-g.top);
+  if(dy>85||(!g.dragging&&dy>12&&dy>dx))return cancelDockGesture();
+  if(!g.dragging&&dx<5)return;
+  clearTimeout(g.timer);
+  g.dragging=true;
+  dock.classList.add("dock-held","dock-dragging");
+  const position=Math.max(0,Math.min(dockLinks.length-1,(e.clientX-g.center)/g.step));
+  g.index=Math.round(position);
+  paintDock(position);
+});
+dock.addEventListener("pointerup",e=>{
+  const g=dockGesture;
+  if(!g||g.id!==e.pointerId)return;
+  clearDockGesture();
+  paintDock(g.index);
+  if(g.dragging){
+    ignoreDockClick=true;
+    const link=dockLinks[g.index];
+    if(location.hash.split("/")[0]!==link.hash)location.hash=link.hash;
+  }
+});
+dock.addEventListener("click",e=>{
+  if(ignoreDockClick&&e.detail){e.preventDefault();ignoreDockClick=false}
+});
+for(const event of ["lostpointercapture","pointercancel"])dock.addEventListener(event,e=>{
+  if(e.pointerId===dockGesture?.id)cancelDockGesture();
+});
+dock.addEventListener("dragstart",e=>e.preventDefault());
+dock.addEventListener("contextmenu",e=>{if(dockGesture)e.preventDefault()});
+window.addEventListener("blur",cancelDockGesture);
+window.addEventListener("resize",cancelDockGesture);
+
 const pickerHome=document.createComment("planet picker");
 const compactHome=matchMedia("(max-width: 1150px)");
 pick.before(pickerHome);
@@ -2459,6 +2604,7 @@ async function route(){
   if(h.startsWith("sejarah/")||h==="materi-sejarah")h=storyIndex>=0?"materi-sejarah":"sejarah";
   if(ref)h="tentang";
   if(!TT[h])h="beranda";
+  syncDock(h);
   const pv=cp,previous=document.querySelector("main[data-page]:not([hidden])");
   const changed=pv!==h||(h==="materi-sejarah"&&storyIndex!==archiveIndex);
   const animate=pv&&changed&&previous?.animate&&!reduce&&!motionQuery.matches&&
@@ -2472,6 +2618,7 @@ async function route(){
     if(location.hash!==hash){stopTransition();return}
   }
   stopTransition();
+  if(cp==="peringkat" && h!==cp)clearRanking();
   cp=h;document.body.dataset.p=h;document.title=TT[h];
   if(h!=="eksplorasi"){GL3?.explorer?.close();manual3D=false;flatReading=false}
   [].forEach.call(pages,function(m){m.hidden=m.dataset.page!==h});
@@ -2491,7 +2638,7 @@ async function route(){
   if(h==="sejarah")misiShow();
   if(h==="materi-sejarah")showHistoryReading(storyIndex);
   if(h==="kuis")quizSetup();
-  if(h==="komando"){if(commandProfile!==PD)resetCommand();recordStep("command")}
+  if(h==="komando"&&commandProfile!==PD)resetCommand();
   if(h==="orbit")trackPlanet(sel);
 
   if(h==="setting")settingShow();
@@ -2509,10 +2656,11 @@ async function route(){
 // Keep navigation context in this tab only. Never store passwords or OTP digits.
 const viewKey="nx-current-view";
 addEventListener("pagehide",()=>{
-  const view={hash:location.hash||"#beranda",scroll:scrollY,profileTab,planet:cur,planetTab:T,
+  const view={hash:location.hash||"#beranda",scroll:scrollY,welcomeScroll:$("wc")?.scrollTop,profileTab,planet:cur,planetTab:T,
     orbit:sel,lesson:lreadMode?li:null,filter:lessonFilter,archive:archiveIndex,
     comparison:[$("ca").selectedIndex,$("cb").selectedIndex],cmpScale,cmpTab};
   if(!$("am").hidden && $("am").classList.contains("open") && !authUser()){
+    view.pendingMission=pendingMission;
     if(amMode==="otp")view.otp={email:amOpts.email,until:nextSend};
     else if(amMode==="masuk")view.login=true;
   }
@@ -2525,6 +2673,7 @@ function resumeView(){
     sessionStorage.removeItem(viewKey);
   }catch{return}
   if(!state || (!reloading&&!fromGoogle) || state.hash!==(location.hash||"#beranda"))return;
+  if(MISSION_CARDS.some(m=>m.id===state.pendingMission))pendingMission=state.pendingMission;
   if(["Ringkasan","Penghargaan","Kelola akun"].includes(state.profileTab))profileTab=state.profileTab;
   if(Number.isInteger(state.planet)&&P[state.planet])cur=state.planet;
   if(["info","berat","sinyal","fakta"].includes(state.planetTab)){
@@ -2550,6 +2699,16 @@ function resumeView(){
 }
 addEventListener("hashchange",route);
 addEventListener("resize",function(){if(cp==="orbit")osize();});
+const tour=createNexitaTour({
+  openMenu:rsOpen,closeMenu:navClose,
+  reduced:()=>reduce||motionQuery.matches||!!SET.lite,
+  async navigate(page){
+    if(cp===page)return;
+    history.replaceState(history.state,"","#"+page);
+    await route();
+    if(pageAnimations.length)await Promise.allSettled(pageAnimations.map(a=>a.finished));
+  }
+});
 account=window.NexitaAccount(accountUI);
 const restored=resumeView();
 route();

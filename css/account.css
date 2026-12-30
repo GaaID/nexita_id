@@ -27,3 +27,13 @@
 .cloud #amf #aotp {font:600 1.55rem monospace;letter-spacing:.36em;text-align:center;padding-left:1.26em}
 #sync-state {font-size:.87rem;color:#efc693}
 @media(max-height:620px){.auth-sky{padding-top:1rem}.cloud #amf{gap:.55rem;padding-bottom:1rem}}
+
+#am .amc.cloud:has(.gate-content){background:rgba(18,19,24,.86);backdrop-filter:blur(22px)}
+.gate-content{display:grid;gap:.85rem;padding:0 1.7rem 1.6rem}
+.gate-content p,.guest-profile p{color:var(--dim);line-height:1.6;margin:0 0 .75rem;max-width:62ch}
+.gate-content .btn{justify-content:center}
+.gate-content .lk{min-height:40px}
+.guest-profile h2{font-size:clamp(1.6rem,3vw,2.5rem);margin:.6rem 0}
+.guest-profile .btn{margin-top:.6rem}
+.mission-card:focus{outline:1px solid var(--ac);outline-offset:3px}
+#xpc[hidden]{display:none!important}

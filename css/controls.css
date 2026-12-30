@@ -5,23 +5,18 @@ body input:is([type=number],.srch),body textarea,.amc input:not([type=checkbox])
   color:var(--tx);transition:border-color .18s,box-shadow .18s
 }
 body input:is([type=number],.srch):focus,body textarea:focus,.amc input:not([type=checkbox]):focus,
-.birth-field:focus-within,.birth-field:has([aria-expanded=true]),#wfform:focus-within {
+.birth-field:focus-within,.birth-field:has([aria-expanded=true]) {
   outline:0;border-color:var(--ac);box-shadow:0 0 0 3px #e4ae6119
 }
 input[type=number] {appearance:textfield;-moz-appearance:textfield;font-variant-numeric:tabular-nums}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button {-webkit-appearance:none;margin:0}
 input:is([type=text],[type=email],.srch)::placeholder,textarea::placeholder {color:var(--dim);opacity:.78}
 input:autofill {-webkit-text-fill-color:var(--tx);box-shadow:inset 0 0 0 100px var(--surface)}
-#wfform {background:linear-gradient(110deg,#ffffff06,transparent),var(--surface-low);border-color:var(--line);transition:border-color .2s,box-shadow .2s}
-#wfform .wfinput {min-width:0;gap:.7rem}
-#wfemail,#birth-text {
+#birth-text {
   min-width:0;width:100%;padding:.55rem 0;text-align:left;background:transparent;
   border:0;border-radius:0;box-shadow:none;outline:0;color:var(--tx);font:inherit
 }
-#wfemail {font-size:.92rem}
-#wfform:focus-within svg,.birth-field:focus-within svg {color:var(--ac)}
-#wfform .wfsub svg {color:inherit}
-#wfemail:autofill {box-shadow:inset 0 0 0 100px var(--surface-low)}
+.birth-field:focus-within svg {color:var(--ac)}
 body input[type=range] {appearance:none;border:0;background:none;padding:0;min-height:1.4rem;cursor:pointer}
 input[type=range]::-webkit-slider-runnable-track {height:.32rem;background:linear-gradient(to right,var(--ac) var(--fill,0%),var(--surface-highest) var(--fill,0%));border-radius:1rem}
 input[type=range]::-webkit-slider-thumb {appearance:none;background:var(--ac);border:2px solid var(--surface-low);width:1rem;height:1rem;margin-top:-.34rem;border-radius:50%;box-shadow:0 0 0 1px #e4ae6180}
@@ -70,3 +65,31 @@ input[type=checkbox]:not([role=switch]):checked::after {content:"";width:.55rem;
 .cal-footer {border-top:1px solid var(--line);padding-top:.75rem}
 #calendar .cal-footer button {font-size:.87rem;padding:.4rem .75rem;color:var(--dim)}
 #calendar #cal-today {color:var(--ac);background:#e4ae6112;border-radius:2rem}
+
+#feedback-form{display:grid;gap:.85rem}
+#feedback-form fieldset{display:flex;flex-wrap:wrap;gap:.45rem;min-width:0;border:0;margin:0;padding:0}
+#feedback-form label{position:relative;cursor:pointer}
+#feedback-form input{position:absolute;opacity:0;width:1px;height:1px}
+#feedback-form label span{display:flex;align-items:center;justify-content:center;gap:.4rem;border-radius:2rem;border:1px solid var(--line);padding:.5rem .78rem;color:var(--dim);font-size:.81rem;transition:background .2s,color .2s}
+#feedback-form label svg{stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#feedback-form input:checked+span{color:var(--ac);background:#fac88318;border-color:#fac88366}
+#feedback-form input:focus-visible+span{outline:2px solid var(--ac);outline-offset:2px}
+.feedback-editor{position:relative}
+.feedback-editor textarea{display:block;width:100%;min-height:8rem;resize:vertical;padding:.9rem 1rem 2rem;background:#ffffff05;font:inherit;font-size:1rem;line-height:1.45;text-align:left}
+#feedback-count{position:absolute;bottom:.55rem;right:1rem;color:var(--dim);font-size:.73rem;pointer-events:none}
+.feedback-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.7rem}
+.feedback-actions small{color:var(--dim);font-size:.78rem}
+.feedback-actions button{min-height:44px}
+.feedback-actions button:disabled{opacity:.6;cursor:wait}
+#feedback-status{font-size:.85rem;color:var(--ac);margin:0}
+#feedback-status:empty{display:none}
+#feedback-status.sent::before{content:"✓";display:inline-grid;place-items:center;width:1.45rem;height:1.45rem;border-radius:50%;background:var(--ac);color:#16120c;margin-right:.5rem}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.calm) #feedback-status.sent::before{animation:feedback-check .4s ease-out}
+ @keyframes feedback-check{from{transform:scale(.3);opacity:0}70%{transform:scale(1.15)}}
+}
+@media(max-width:520px),(min-width:861px) and (max-width:1110px){
+ #feedback-form fieldset{display:grid;grid-template-columns:1fr 1fr}
+ #feedback-form label span{min-height:42px}
+ .feedback-actions button{flex:1}
+}
