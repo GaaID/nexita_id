@@ -2387,7 +2387,7 @@ if($("wsg"))$("wsg").onclick=function(){var u=authUser();if(u){wfin();location.h
 sgnUI();
 
 /* router */
-var cp="",pages=document.querySelectorAll("[data-page]"),TT={beranda:"NEXITA: Jelajah Tata Surya",orbit:"Orbit | NEXITA",sejarah:"Sejarah | NEXITA","materi-sejarah":"Materi Sejarah | NEXITA",misi:"Misi | NEXITA",kuis:"Kuis | NEXITA",belajar:"Belajar | NEXITA",komando:"Komando | NEXITA",tentang:"Tentang | NEXITA",profil:"Akun | NEXITA",setting:"Pengaturan | NEXITA",banding:"Banding | NEXITA",peringkat:"Peringkat | NEXITA",lab:"Lab | NEXITA"};
+var cp="",pages=document.querySelectorAll("[data-page]"),TT={beranda:document.title,orbit:"Orbit | NEXITA",sejarah:"Sejarah | NEXITA","materi-sejarah":"Materi Sejarah | NEXITA",misi:"Misi | NEXITA",kuis:"Kuis | NEXITA",belajar:"Belajar | NEXITA",komando:"Komando | NEXITA",tentang:"Tentang | NEXITA",profil:"Akun | NEXITA",setting:"Pengaturan | NEXITA",banding:"Banding | NEXITA",peringkat:"Peringkat | NEXITA",lab:"Lab | NEXITA"};
 TT.eksplorasi="Eksplorasi | NEXITA";
 // Device-local graphics. An explicit exploration session never enables WebGL elsewhere.
 const phone=matchMedia("(max-width: 760px), (pointer: coarse) and (max-height: 540px)");

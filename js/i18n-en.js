@@ -51,7 +51,7 @@ window.NexitaEnglish = {
   "Panduan kontrol": "Control Guide",
   "Atur ulang": "Reset",
   "Atur ulang tampilan": "Reset the display",
-  "NEXITA: Jelajah Tata Surya": "NEXITA: Explore the Solar System",
+  "NEXITA — Belajar Tata Surya Interaktif 3D": "NEXITA — Explore the Solar System in 3D",
   "Jelajahi tata surya,": "Explore the solar system,",
   "belajar seperti penjelajah.": "learn like an explorer.",
   "NEXITA menggabungkan planet 3D, simulasi orbit, dan kuis dalam dua bahasa, supaya belajar astronomi terasa seperti misi sungguhan.": "Explore 3D planets, simulate orbits and take quizzes in two languages. Learn astronomy through hands-on missions.",
